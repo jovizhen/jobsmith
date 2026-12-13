@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Job Apply Assistant</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div>
+        <p class="brand">Job Apply Assistant</p>
+        <p class="tagline">LinkedIn Easy Apply · you confirm before fill</p>
+      </div>
+      <button type="button" id="btn-options" class="linkish" title="Open options">Settings</button>
+    </header>
+
+    <section class="card" id="job-section">
+      <div class="row">
+        <h2>Current job</h2>
+        <button type="button" id="btn-extract" class="secondary">Refresh</button>
+      </div>
+      <p id="job-status" class="muted">Open a LinkedIn job page, then refresh.</p>
+      <div id="job-meta" class="job-meta hidden">
+        <p id="job-title" class="job-title"></p>
+        <p id="job-company" class="muted"></p>
+        <p id="job-flags" class="flags"></p>
+        <details>
+          <summary>Description preview</summary>
+          <p id="job-description" class="desc"></p>
+        </details>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Tailored resume</h2>
+      <p class="muted small">Offline stub by default. Configure an API key in Settings for LLM rewrite.</p>
+      <div class="row">
+        <button type="button" id="btn-rewrite" class="primary">Generate tailored resume</button>
+        <button type="button" id="btn-download" class="secondary" disabled>Download .md</button>
+      </div>
+      <p id="rewrite-status" class="muted"></p>
+      <ul id="suggestions" class="suggestions"></ul>
+      <textarea id="resume-preview" class="resume-preview" readonly placeholder="Tailored resume appears here…"></textarea>
+    </section>
+
+    <section class="card">
+      <h2>Easy Apply autofill</h2>
+      <p class="warn">Never auto-submits. Fill runs only after you click Confirm fill below.</p>
+      <div class="row wrap">
+        <button type="button" id="btn-open-ea" class="secondary">Open Easy Apply</button>
+        <button type="button" id="btn-discover" class="secondary">Scan form fields</button>
+        <button type="button" id="btn-prepare" class="secondary">Preview fill map</button>
+      </div>
+      <div id="fill-preview" class="fill-preview hidden"></div>
+      <button type="button" id="btn-confirm-fill" class="primary danger-outline" disabled>
+        Confirm fill (does not submit)
+      </button>
+      <p id="fill-status" class="muted"></p>
+      <ul id="fill-results" class="suggestions"></ul>
+    </section>
+
+    <footer class="footer muted small">
+      Profile & API key live in Settings · data stays in chrome.storage
+    </footer>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
