@@ -31,7 +31,7 @@ Suggested walkthrough:
 
 1. Open the Acme fixture. Confirm the popup extracted company, title, and summary.
 2. Optionally choose a resume file. Jobsmith offers to record; it does not save until you confirm.
-3. Click **Mark as applied** in the page card or popup.
+3. Click **Mark as applied** in the page card or popup. The first save should confirm the record was stored. It should not warn that the URL was already added.
 4. Reload the same URL, or open the `utm_source` variant. A top banner should say you already applied.
 5. Open the similar Acme fixture. A toast should warn that company and title look similar.
 6. Open **申请记录 · History**, click the saved row, edit notes, and save.

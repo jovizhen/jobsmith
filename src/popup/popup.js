@@ -158,10 +158,17 @@
 
   $("job-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    const record = await Jobsmith.upsertApplication({
+    const draft = {
+      url: $("url").value,
       company: $("company").value,
       jobTitle: $("jobTitle").value,
-      url: $("url").value,
+    };
+    const priorApplications = await Jobsmith.getApplications();
+    const priorDuplicate = Jobsmith.findDuplicate(draft, priorApplications);
+    const record = await Jobsmith.upsertApplication({
+      company: draft.company,
+      jobTitle: draft.jobTitle,
+      url: draft.url,
       jdSummary: $("jdSummary").value,
       resumeFilename: $("resumeFilename").value,
       notes: $("notes").value,
@@ -169,19 +176,13 @@
     $("page-status").textContent =
       "Saved " + (record.company || "application") + " on " + record.applicationDate + ".";
     if (state.tabId) {
-      chrome.tabs.sendMessage(state.tabId, { type: "JOBSMITH_RESCAN" }).catch(() => {});
+      chrome.tabs
+        .sendMessage(state.tabId, { type: "JOBSMITH_RESCAN", justSaved: true })
+        .catch(() => {});
     }
-    const applications = await Jobsmith.getApplications();
-    setDuplicate(
-      Jobsmith.findDuplicate(
-        {
-          url: $("url").value,
-          company: $("company").value,
-          jobTitle: $("jobTitle").value,
-        },
-        applications
-      )
-    );
+    // Only warn when a match already existed before this click. The row just
+    // written for the current page is not a duplicate of itself.
+    setDuplicate(priorDuplicate);
   });
 
   $("back-to-list").addEventListener("click", () => renderHistory());

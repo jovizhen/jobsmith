@@ -82,6 +82,25 @@ test("findDuplicate prefers exact URL over similar titles", () => {
   assert.equal(none, null);
 });
 
+test("a newly stored row matches its own URL, so UI must check duplicates before save", () => {
+  const job = {
+    url: "https://example.com/jobs/1",
+    company: "Acme Corp",
+    jobTitle: "Senior Frontend Engineer",
+  };
+  assert.equal(findDuplicate(job, []), null);
+  const saved = [
+    {
+      id: "1",
+      company: job.company,
+      jobTitle: job.jobTitle,
+      url: job.url,
+      normalizedUrl: normalizeUrl(job.url),
+    },
+  ];
+  assert.equal(findDuplicate(job, saved).level, "strong");
+});
+
 test("summarize keeps about 200-300 characters", () => {
   const text = "word ".repeat(80);
   const summary = summarize(text, 250);

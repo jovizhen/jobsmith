@@ -3,6 +3,7 @@
   let lastUrl = "";
   let lastResume = "";
   let lastSignature = "";
+  let justSavedNormalizedUrl = "";
   let scanTimer = 0;
 
   function dismissed(key) {
@@ -26,6 +27,20 @@
     if (!document.querySelector(".jobsmith-banner")) {
       document.documentElement.classList.remove("jobsmith-has-banner");
     }
+  }
+
+  function showSavedConfirmation(record) {
+    removeUi(".jobsmith-saved");
+    const card = document.createElement("div");
+    card.className = "jobsmith-saved";
+    card.setAttribute("role", "status");
+    card.innerHTML =
+      "<strong>Saved to application history.</strong>" +
+      '<p class="jobsmith-muted">' +
+      escapeHtml(record.company || "This job") +
+      (record.jobTitle ? " — " + escapeHtml(record.jobTitle) : "") +
+      " was marked applied.</p>";
+    document.documentElement.appendChild(card);
   }
 
   function clearDuplicateUi() {
@@ -113,6 +128,7 @@
     mark.type = "button";
     mark.textContent = "Mark as applied";
     mark.addEventListener("click", async () => {
+      justSavedNormalizedUrl = Jobsmith.normalizeUrl(job.url || location.href);
       await Jobsmith.upsertApplication(job);
       card.remove();
       lastSignature = "";
@@ -150,6 +166,7 @@
     mark.type = "button";
     mark.textContent = "Mark as applied";
     mark.addEventListener("click", async () => {
+      justSavedNormalizedUrl = Jobsmith.normalizeUrl(job.url || location.href);
       await Jobsmith.upsertApplication({ ...job, resumeFilename: filename });
       offer.remove();
       lastSignature = "";
@@ -185,7 +202,7 @@
     const job = await currentJob();
     if (!job.isJobPage) {
       clearDuplicateUi();
-      removeUi(".jobsmith-card, .jobsmith-resume-offer");
+      removeUi(".jobsmith-card, .jobsmith-resume-offer, .jobsmith-saved");
       return job;
     }
     const applications = await Jobsmith.getApplications();
@@ -198,18 +215,29 @@
       duplicateId: duplicate && duplicate.match && duplicate.match.id,
       level: duplicate && duplicate.level,
     });
-    if (signature === lastSignature && document.querySelector(".jobsmith-banner, .jobsmith-toast, .jobsmith-card")) {
+    if (signature === lastSignature && document.querySelector(".jobsmith-banner, .jobsmith-toast, .jobsmith-card, .jobsmith-saved")) {
       return job;
     }
     lastSignature = signature;
     clearDuplicateUi();
-    if (duplicate && duplicate.level === "strong") {
+    const currentNormalized = Jobsmith.normalizeUrl(job.url);
+    const justSavedThisPage =
+      justSavedNormalizedUrl && justSavedNormalizedUrl === currentNormalized;
+    if (duplicate && duplicate.level === "strong" && justSavedThisPage) {
+      // The record was written by this click. Do not treat the current page's
+      // own new row as a duplicate warning.
+      removeUi(".jobsmith-card, .jobsmith-toast");
+      showSavedConfirmation(duplicate.match);
+    } else if (duplicate && duplicate.level === "strong") {
+      removeUi(".jobsmith-saved");
       showBanner(duplicate.match);
       removeUi(".jobsmith-card");
     } else if (duplicate && duplicate.level === "medium") {
+      removeUi(".jobsmith-saved");
       showToast(job, duplicate.match);
       showRecordCard(job, false);
     } else {
+      removeUi(".jobsmith-saved");
       showRecordCard(job, false);
     }
     if (job.resumeFilename && job.resumeFilename !== lastResume) {
@@ -263,6 +291,9 @@
       return true;
     }
     if (message.type === "JOBSMITH_RESCAN") {
+      if (message.justSaved) {
+        justSavedNormalizedUrl = Jobsmith.normalizeUrl(location.href);
+      }
       lastSignature = "";
       scanPage()
         .then((job) => sendResponse({ ok: true, job }))
@@ -274,6 +305,18 @@
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.applications) {
+      const current = Jobsmith.normalizeUrl(location.href);
+      const hadCurrent = (changes.applications.oldValue || []).some(
+        (item) =>
+          (item.normalizedUrl || Jobsmith.normalizeUrl(item.url)) === current
+      );
+      const hasCurrent = (changes.applications.newValue || []).some(
+        (item) =>
+          (item.normalizedUrl || Jobsmith.normalizeUrl(item.url)) === current
+      );
+      if (!hadCurrent && hasCurrent) {
+        justSavedNormalizedUrl = current;
+      }
       lastSignature = "";
       scheduleScan();
     }
@@ -286,13 +329,14 @@
   const observer = new MutationObserver((mutations) => {
     const fromPage = mutations.some((mutation) => {
       const node = mutation.target;
-      return !(node && node.closest && node.closest(".jobsmith-banner, .jobsmith-toast, .jobsmith-card, .jobsmith-resume-offer"));
+      return !(node && node.closest && node.closest(".jobsmith-banner, .jobsmith-toast, .jobsmith-card, .jobsmith-resume-offer, .jobsmith-saved"));
     });
     if (!fromPage && location.href === lastUrl) return;
     if (location.href !== lastUrl) {
       lastUrl = location.href;
       lastResume = "";
       lastSignature = "";
+      justSavedNormalizedUrl = "";
       scheduleScan();
       return;
     }
