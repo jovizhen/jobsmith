@@ -1,0 +1,113 @@
+html.jobsmith-has-banner {
+  padding-top: 44px;
+}
+
+.jobsmith-banner,
+.jobsmith-toast,
+.jobsmith-card,
+.jobsmith-resume-offer {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-sizing: border-box;
+  z-index: 2147483646;
+}
+
+.jobsmith-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #9f1239;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+.jobsmith-banner strong {
+  font-weight: 650;
+}
+
+.jobsmith-toast,
+.jobsmith-card,
+.jobsmith-resume-offer {
+  position: fixed;
+  right: 16px;
+  width: min(340px, calc(100vw - 32px));
+  background: #fff;
+  color: #134e4a;
+  border: 1px solid #99f6e4;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+  padding: 12px 14px;
+}
+
+.jobsmith-toast {
+  bottom: 16px;
+}
+
+.jobsmith-card {
+  left: 16px;
+  right: auto;
+  bottom: 16px;
+}
+
+.jobsmith-resume-offer {
+  bottom: 16px;
+}
+
+.jobsmith-card h2,
+.jobsmith-toast h2,
+.jobsmith-resume-offer h2 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+
+.jobsmith-muted {
+  margin: 0 0 10px;
+  color: #3f5f5c;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.jobsmith-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jobsmith-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  background: #0f766e;
+  color: #fff;
+}
+
+.jobsmith-btn.secondary {
+  background: #e2e8f0;
+  color: #134e4a;
+}
+
+.jobsmith-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.jobsmith-banner .jobsmith-close {
+  color: #fff;
+}
