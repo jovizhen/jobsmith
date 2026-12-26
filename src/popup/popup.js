@@ -229,11 +229,14 @@
         " · " +
         escapeHtml(appliedLabel) +
         "</span>";
+      const actions = document.createElement("div");
+      actions.className = "bookmark-actions";
       const link = document.createElement("a");
+      link.className = "open-job";
       link.href = record.url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.textContent = record.url || "Open job";
+      link.textContent = "Open job";
       link.addEventListener("click", (event) => {
         event.preventDefault();
         if (record.url) chrome.tabs.create({ url: record.url });
@@ -246,8 +249,9 @@
         renderBookmarks();
         setBookmarkButton(false);
       });
-      item.appendChild(link);
-      item.appendChild(remove);
+      actions.appendChild(link);
+      actions.appendChild(remove);
+      item.appendChild(actions);
       list.appendChild(item);
     });
   }

@@ -36,7 +36,7 @@ Suggested walkthrough:
 4. Reload the same URL, or open the `utm_source` variant. A top banner should say you already applied.
 5. Open the similar Acme fixture. A toast should warn that company and title look similar.
 6. Open **申请记录**, click the saved row, edit notes, and save.
-7. On a job page, click **Save for later**. Open the **Saved** tab, confirm the original job URL is a clickable link, then remove the bookmark if you want. Saving for later does not mark the job applied and does not trigger duplicate-applied warnings.
+7. On a job page, click **Save for later**. Open the **Saved** tab, confirm company and title are visible, click **Open job** to return to the original posting, then remove the bookmark if you want. Saving for later does not mark the job applied and does not trigger duplicate-applied warnings.
 
 If you open a fixture with `file://`, enable **Allow access to file URLs** on the extension details page. The local server path above is simpler.
 

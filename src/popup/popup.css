@@ -127,11 +127,20 @@ body.side-panel {
   font-size: 12px;
 }
 
-.bookmark-item a {
+.bookmark-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.bookmark-item a.open-job {
   display: inline-block;
-  margin: 6px 0;
-  color: var(--accent);
-  word-break: break-all;
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 12px;
 }
 
 .bookmark-item button {
