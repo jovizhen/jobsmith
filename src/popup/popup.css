@@ -87,7 +87,8 @@ textarea {
 }
 
 button[type="submit"],
-#save-notes {
+#save-notes,
+#save-later {
   width: 100%;
   margin-top: 8px;
   border: 0;
@@ -96,6 +97,54 @@ button[type="submit"],
   background: var(--accent);
   color: #fff;
   cursor: pointer;
+}
+
+#save-later {
+  background: #fff;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+body.side-panel {
+  width: 100%;
+}
+
+.bookmark-item {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.bookmark-item strong,
+.bookmark-item span {
+  display: block;
+}
+
+.bookmark-item span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bookmark-item a {
+  display: inline-block;
+  margin: 6px 0;
+  color: var(--accent);
+  word-break: break-all;
+}
+
+.bookmark-item button {
+  border: 0;
+  background: #e2e8f0;
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+
+.tab {
+  font-size: 12px;
 }
 
 .warn {

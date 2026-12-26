@@ -3,7 +3,7 @@
   "name": "Jobsmith — Application History",
   "version": "0.1.0",
   "description": "Remember which jobs you already applied to. Local-only history and duplicate warnings.",
-  "permissions": ["storage"],
+  "permissions": ["storage", "sidePanel"],
   "host_permissions": ["http://*/*", "https://*/*", "file:///*"],
   "action": {
     "default_popup": "src/popup/popup.html",
@@ -21,6 +21,9 @@
   },
   "background": {
     "service_worker": "src/background/service-worker.js"
+  },
+  "side_panel": {
+    "default_path": "src/popup/popup.html?side=1"
   },
   "content_scripts": [
     {

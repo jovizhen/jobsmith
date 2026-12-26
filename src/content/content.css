@@ -115,7 +115,7 @@ html.jobsmith-has-banner {
 .jobsmith-saved {
   position: fixed;
   left: 16px;
-  bottom: 16px;
+  bottom: 148px;
   width: min(340px, calc(100vw - 32px));
   background: #ecfdf5;
   color: #065f46;

@@ -1,5 +1,6 @@
 (function (root) {
   const STORAGE_KEY = "applications";
+  const BOOKMARKS_KEY = "bookmarks";
 
   function makeId() {
     if (root.crypto && typeof root.crypto.randomUUID === "function") {
@@ -35,6 +36,20 @@
     if (!store) throw new Error("chrome.storage.local is unavailable");
     await store.set({ [STORAGE_KEY]: applications });
     return applications;
+  }
+
+  async function getBookmarks() {
+    const store = getChromeStorage();
+    if (!store) return [];
+    const data = await store.get(BOOKMARKS_KEY);
+    return Array.isArray(data[BOOKMARKS_KEY]) ? data[BOOKMARKS_KEY] : [];
+  }
+
+  async function setBookmarks(bookmarks) {
+    const store = getChromeStorage();
+    if (!store) throw new Error("chrome.storage.local is unavailable");
+    await store.set({ [BOOKMARKS_KEY]: bookmarks });
+    return bookmarks;
   }
 
   function buildRecord(input) {
@@ -85,6 +100,77 @@
     return record;
   }
 
+  function buildBookmark(input) {
+    const savedAt = input.savedAt || new Date().toISOString();
+    const url = input.url || "";
+    const normalizeUrl =
+      (root.Jobsmith && root.Jobsmith.normalizeUrl) ||
+      ((value) => value);
+    return {
+      id: input.id || makeId(),
+      company: String(input.company || "").trim(),
+      jobTitle: String(input.jobTitle || input.title || "").trim(),
+      savedAt,
+      savedDate: input.savedDate || todayDate(savedAt),
+      url,
+      normalizedUrl: input.normalizedUrl || normalizeUrl(url),
+      jdSummary: String(input.jdSummary || "").trim(),
+    };
+  }
+
+  function findBookmark(job, bookmarks) {
+    const list = Array.isArray(bookmarks) ? bookmarks : [];
+    const normalizeUrl =
+      (root.Jobsmith && root.Jobsmith.normalizeUrl) ||
+      ((value) => value);
+    const normalizedUrl = normalizeUrl(job && job.url);
+    if (!normalizedUrl) return null;
+    return (
+      list.find(
+        (item) =>
+          (item.normalizedUrl || normalizeUrl(item.url)) === normalizedUrl
+      ) || null
+    );
+  }
+
+  async function upsertBookmark(input) {
+    const bookmarks = await getBookmarks();
+    const record = buildBookmark(input);
+    const index = bookmarks.findIndex(
+      (item) =>
+        item.id === record.id ||
+        (record.normalizedUrl && item.normalizedUrl === record.normalizedUrl)
+    );
+    if (index >= 0) {
+      bookmarks[index] = {
+        ...bookmarks[index],
+        company: record.company || bookmarks[index].company,
+        jobTitle: record.jobTitle || bookmarks[index].jobTitle,
+        url: record.url || bookmarks[index].url,
+        normalizedUrl: record.normalizedUrl || bookmarks[index].normalizedUrl,
+        jdSummary: record.jdSummary || bookmarks[index].jdSummary,
+      };
+      await setBookmarks(bookmarks);
+      return bookmarks[index];
+    }
+    bookmarks.unshift(record);
+    await setBookmarks(bookmarks);
+    return record;
+  }
+
+  async function removeBookmark(idOrUrl) {
+    const bookmarks = await getBookmarks();
+    const normalizeUrl =
+      (root.Jobsmith && root.Jobsmith.normalizeUrl) ||
+      ((value) => value);
+    const normalized = normalizeUrl(idOrUrl);
+    const next = bookmarks.filter(
+      (item) => item.id !== idOrUrl && item.normalizedUrl !== normalized
+    );
+    await setBookmarks(next);
+    return next;
+  }
+
   async function updateApplication(id, patch) {
     const applications = await getApplications();
     const index = applications.findIndex((item) => item.id === id);
@@ -100,11 +186,18 @@
 
   const api = {
     STORAGE_KEY,
+    BOOKMARKS_KEY,
     getApplications,
     setApplications,
+    getBookmarks,
+    setBookmarks,
     upsertApplication,
+    upsertBookmark,
+    removeBookmark,
+    findBookmark,
     updateApplication,
     buildRecord,
+    buildBookmark,
     todayDate,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

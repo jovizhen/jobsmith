@@ -11,6 +11,7 @@ const {
   LEVENSHTEIN_THRESHOLD,
 } = require("../src/shared/text.js");
 const { findDuplicate } = require("../src/shared/match.js");
+const { findBookmark, buildBookmark } = require("../src/shared/storage.js");
 
 test("normalizeUrl strips hash, trailing slash, and tracking params", () => {
   const raw =
@@ -99,6 +100,18 @@ test("a newly stored row matches its own URL, so UI must check duplicates before
     },
   ];
   assert.equal(findDuplicate(job, saved).level, "strong");
+});
+
+test("bookmarks are not treated as applied duplicates", () => {
+  const job = {
+    url: "https://example.com/jobs/1",
+    company: "Acme Corp",
+    jobTitle: "Senior Frontend Engineer",
+  };
+  const bookmark = buildBookmark(job);
+  assert.equal(bookmark.normalizedUrl, normalizeUrl(job.url));
+  assert.equal(findBookmark(job, [bookmark]).id, bookmark.id);
+  assert.equal(findDuplicate(job, []), null);
 });
 
 test("summarize keeps about 200-300 characters", () => {

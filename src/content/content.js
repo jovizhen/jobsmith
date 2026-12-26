@@ -107,9 +107,8 @@
     document.documentElement.appendChild(toast);
   }
 
-  function showRecordCard(job, alreadyApplied) {
+  function showRecordCard(job, alreadyApplied, bookmarked) {
     removeUi(".jobsmith-card");
-    if (alreadyApplied) return;
     const cardKey = "card:" + Jobsmith.normalizeUrl(location.href);
     if (dismissed(cardKey)) return;
     const card = document.createElement("div");
@@ -120,17 +119,34 @@
       escapeHtml(job.jobTitle || "Untitled role") +
       " · " +
       escapeHtml(job.company || "Unknown company") +
+      (bookmarked ? " · Saved for later" : "") +
       "</p>";
     const actions = document.createElement("div");
     actions.className = "jobsmith-actions";
-    const mark = document.createElement("button");
-    mark.className = "jobsmith-btn";
-    mark.type = "button";
-    mark.textContent = "Mark as applied";
-    mark.addEventListener("click", async () => {
-      justSavedNormalizedUrl = Jobsmith.normalizeUrl(job.url || location.href);
-      await Jobsmith.upsertApplication(job);
-      card.remove();
+    if (!alreadyApplied) {
+      const mark = document.createElement("button");
+      mark.className = "jobsmith-btn";
+      mark.type = "button";
+      mark.textContent = "Mark as applied";
+      mark.addEventListener("click", async () => {
+        justSavedNormalizedUrl = Jobsmith.normalizeUrl(job.url || location.href);
+        await Jobsmith.upsertApplication(job);
+        card.remove();
+        lastSignature = "";
+        await scanPage();
+      });
+      actions.appendChild(mark);
+    }
+    const bookmark = document.createElement("button");
+    bookmark.className = "jobsmith-btn secondary";
+    bookmark.type = "button";
+    bookmark.textContent = bookmarked ? "Remove bookmark" : "Save for later";
+    bookmark.addEventListener("click", async () => {
+      if (bookmarked) {
+        await Jobsmith.removeBookmark(job.url || location.href);
+      } else {
+        await Jobsmith.upsertBookmark(job);
+      }
       lastSignature = "";
       await scanPage();
     });
@@ -142,7 +158,7 @@
       dismiss(cardKey);
       card.remove();
     });
-    actions.appendChild(mark);
+    actions.appendChild(bookmark);
     actions.appendChild(close);
     card.appendChild(actions);
     document.documentElement.appendChild(card);
@@ -206,7 +222,9 @@
       return job;
     }
     const applications = await Jobsmith.getApplications();
+    const bookmarks = await Jobsmith.getBookmarks();
     const duplicate = Jobsmith.findDuplicate(job, applications);
+    const bookmarked = Boolean(Jobsmith.findBookmark(job, bookmarks));
     const signature = JSON.stringify({
       url: Jobsmith.normalizeUrl(job.url),
       company: job.company,
@@ -214,6 +232,7 @@
       resume: job.resumeFilename,
       duplicateId: duplicate && duplicate.match && duplicate.match.id,
       level: duplicate && duplicate.level,
+      bookmarked,
     });
     if (signature === lastSignature && document.querySelector(".jobsmith-banner, .jobsmith-toast, .jobsmith-card, .jobsmith-saved")) {
       return job;
@@ -226,19 +245,20 @@
     if (duplicate && duplicate.level === "strong" && justSavedThisPage) {
       // The record was written by this click. Do not treat the current page's
       // own new row as a duplicate warning.
-      removeUi(".jobsmith-card, .jobsmith-toast");
+      removeUi(".jobsmith-toast");
       showSavedConfirmation(duplicate.match);
+      showRecordCard(job, true, bookmarked);
     } else if (duplicate && duplicate.level === "strong") {
       removeUi(".jobsmith-saved");
       showBanner(duplicate.match);
-      removeUi(".jobsmith-card");
+      showRecordCard(job, true, bookmarked);
     } else if (duplicate && duplicate.level === "medium") {
       removeUi(".jobsmith-saved");
       showToast(job, duplicate.match);
-      showRecordCard(job, false);
+      showRecordCard(job, false, bookmarked);
     } else {
       removeUi(".jobsmith-saved");
-      showRecordCard(job, false);
+      showRecordCard(job, false, bookmarked);
     }
     if (job.resumeFilename && job.resumeFilename !== lastResume) {
       lastResume = job.resumeFilename;
@@ -281,10 +301,12 @@
       currentJob()
         .then(async (job) => {
           const applications = await Jobsmith.getApplications();
+          const bookmarks = await Jobsmith.getBookmarks();
           sendResponse({
             ok: true,
             job,
             duplicate: Jobsmith.findDuplicate(job, applications),
+            bookmarked: Boolean(Jobsmith.findBookmark(job, bookmarks)),
           });
         })
         .catch((error) => sendResponse({ ok: false, error: String(error) }));
@@ -304,6 +326,10 @@
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.bookmarks) {
+      lastSignature = "";
+      scheduleScan();
+    }
     if (area === "local" && changes.applications) {
       const current = Jobsmith.normalizeUrl(location.href);
       const hadCurrent = (changes.applications.oldValue || []).some(

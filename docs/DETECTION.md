@@ -49,4 +49,6 @@ These selectors drift. LinkedIn, Greenhouse, and Lever markup changes will reduc
 
 ## Recording
 
-A job is saved only when the user clicks **Mark as applied** in the popup or page UI. Selecting a resume can offer to record; it does not record by itself.
+A job is saved as applied only when the user clicks **Mark as applied** in the popup or page UI. Selecting a resume can offer to record; it does not record by itself.
+
+**Save for later** writes a bookmark. Duplicate applied detection reads `applications` only, never `bookmarks`.

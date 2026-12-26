@@ -13,7 +13,14 @@
     });
     $("tab-current").classList.toggle("hidden", name !== "current");
     $("tab-history").classList.toggle("hidden", name !== "history");
+    $("tab-bookmarks").classList.toggle("hidden", name !== "bookmarks");
     if (name === "history") renderHistory();
+    if (name === "bookmarks") renderBookmarks();
+  }
+
+  function setBookmarkButton(bookmarked) {
+    $("save-later").textContent = bookmarked ? "Remove bookmark" : "Save for later";
+    $("save-later").dataset.bookmarked = bookmarked ? "1" : "0";
   }
 
   function fillForm(job) {
@@ -81,6 +88,7 @@
       fillForm(response.job);
       const applications = await Jobsmith.getApplications();
       setDuplicate(Jobsmith.findDuplicate(response.job, applications));
+      setBookmarkButton(Boolean(response.bookmarked));
     } catch (_err) {
       $("page-status").textContent =
         "Open a regular http(s) job page. Chrome internal pages cannot be scanned.";
@@ -183,7 +191,100 @@
     // Only warn when a match already existed before this click. The row just
     // written for the current page is not a duplicate of itself.
     setDuplicate(priorDuplicate);
+    const bookmarks = await Jobsmith.getBookmarks();
+    setBookmarkButton(Boolean(Jobsmith.findBookmark(draft, bookmarks)));
   });
+
+  async function renderBookmarks() {
+    const bookmarks = await Jobsmith.getBookmarks();
+    const applications = await Jobsmith.getApplications();
+    const list = $("bookmark-list");
+    if (!bookmarks.length) {
+      list.innerHTML = '<p class="empty">No jobs saved for later.</p>';
+      return;
+    }
+    list.innerHTML = "";
+    bookmarks.forEach((record) => {
+      const applied = Jobsmith.findDuplicate(
+        { url: record.url, company: record.company, jobTitle: record.jobTitle },
+        applications
+      );
+      const item = document.createElement("div");
+      item.className = "bookmark-item";
+      const appliedLabel =
+        applied && applied.level === "strong"
+          ? "Applied"
+          : applied && applied.level === "medium"
+            ? "Possible applied match"
+            : "Not applied yet";
+      item.innerHTML =
+        "<strong>" +
+        escapeHtml(record.company || "Unknown company") +
+        "</strong>" +
+        "<span>" +
+        escapeHtml(record.jobTitle || "Untitled role") +
+        "</span>" +
+        "<span>" +
+        escapeHtml(record.savedDate || "") +
+        " · " +
+        escapeHtml(appliedLabel) +
+        "</span>";
+      const link = document.createElement("a");
+      link.href = record.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = record.url || "Open job";
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (record.url) chrome.tabs.create({ url: record.url });
+      });
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.addEventListener("click", async () => {
+        await Jobsmith.removeBookmark(record.id);
+        renderBookmarks();
+        setBookmarkButton(false);
+      });
+      item.appendChild(link);
+      item.appendChild(remove);
+      list.appendChild(item);
+    });
+  }
+
+  $("save-later").addEventListener("click", async () => {
+    const draft = {
+      company: $("company").value,
+      jobTitle: $("jobTitle").value,
+      url: $("url").value,
+      jdSummary: $("jdSummary").value,
+    };
+    if ($("save-later").dataset.bookmarked === "1") {
+      await Jobsmith.removeBookmark(draft.url);
+      setBookmarkButton(false);
+      $("page-status").textContent = "Bookmark removed.";
+    } else {
+      await Jobsmith.upsertBookmark(draft);
+      setBookmarkButton(true);
+      $("page-status").textContent =
+        "Saved for later. This does not mark the job as applied.";
+    }
+    if (state.tabId) {
+      chrome.tabs.sendMessage(state.tabId, { type: "JOBSMITH_RESCAN" }).catch(() => {});
+    }
+  });
+
+  $("open-side").addEventListener("click", async () => {
+    const win = await chrome.windows.getCurrent();
+    if (chrome.sidePanel && chrome.sidePanel.open) {
+      await chrome.sidePanel.open({ windowId: win.id });
+    }
+  });
+
+  if (new URLSearchParams(location.search).get("side") === "1") {
+    document.body.classList.add("side-panel");
+    $("open-side").classList.add("hidden");
+  }
 
   $("back-to-list").addEventListener("click", () => renderHistory());
   $("save-notes").addEventListener("click", async () => {

@@ -13,6 +13,7 @@ Form autofill is out of scope for this MVP.
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and select the folder that contains `manifest.json`.
 5. Pin Jobsmith if you want the popup handy.
+6. Optional: open the side panel from the popup (**Open side panel**) or from Chrome’s side panel menu. The popup stays usable.
 
 ## Demo without LinkedIn
 
@@ -34,7 +35,8 @@ Suggested walkthrough:
 3. Click **Mark as applied** in the page card or popup. The first save should confirm the record was stored. It should not warn that the URL was already added.
 4. Reload the same URL, or open the `utm_source` variant. A top banner should say you already applied.
 5. Open the similar Acme fixture. A toast should warn that company and title look similar.
-6. Open **申请记录 · History**, click the saved row, edit notes, and save.
+6. Open **申请记录**, click the saved row, edit notes, and save.
+7. On a job page, click **Save for later**. Open the **Saved** tab, confirm the original job URL is a clickable link, then remove the bookmark if you want. Saving for later does not mark the job applied and does not trigger duplicate-applied warnings.
 
 If you open a fixture with `file://`, enable **Allow access to file URLs** on the extension details page. The local server path above is simpler.
 
@@ -51,12 +53,14 @@ Similarity normalizes case, whitespace, and punctuation. Company names drop suff
 ## Recording rules
 
 - Jobsmith never claims you applied unless you click **Mark as applied**.
+- **Save for later** stores a bookmark only. Bookmarks are not applied records.
+- A bookmarked job that is later marked applied stays in **Saved** until you remove it, and the list shows applied status.
 - Duplicate banners and toasts are dismissible.
 - Nothing is auto-submitted.
 
 ## Storage schema
 
-All data lives in `chrome.storage.local` under the key `applications`:
+All data lives in `chrome.storage.local`. Applied jobs use `applications`. Bookmarks use `bookmarks`:
 
 ```json
 {
@@ -72,6 +76,18 @@ All data lives in `chrome.storage.local` under the key `applications`:
       "jdSummary": "First ~250 characters of the job description…",
       "resumeFilename": "jane-doe.pdf",
       "notes": "Referred by Sam"
+    }
+  ],
+  "bookmarks": [
+    {
+      "id": "uuid",
+      "company": "Acme Corp",
+      "jobTitle": "Senior Frontend Engineer",
+      "savedAt": "2026-12-24T15:04:05.000Z",
+      "savedDate": "2026-12-24",
+      "url": "https://example.com/jobs/1",
+      "normalizedUrl": "https://example.com/jobs/1",
+      "jdSummary": "First ~250 characters of the job description…"
     }
   ]
 }

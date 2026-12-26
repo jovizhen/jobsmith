@@ -10,11 +10,13 @@
     <header class="top">
       <h1>Jobsmith</h1>
       <p>Local application history. Nothing is submitted automatically.</p>
+      <button id="open-side" class="linkish" type="button">Open side panel</button>
     </header>
 
     <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="current" type="button">Current job</button>
-      <button class="tab" data-tab="history" type="button">申请记录 · History</button>
+      <button class="tab active" data-tab="current" type="button">Current</button>
+      <button class="tab" data-tab="history" type="button">申请记录</button>
+      <button class="tab" data-tab="bookmarks" type="button">Saved</button>
     </nav>
 
     <section id="tab-current" class="panel">
@@ -28,6 +30,7 @@
         <label>Resume filename <input id="resumeFilename" name="resumeFilename" placeholder="Best-effort from the page" /></label>
         <label>Notes <textarea id="notes" name="notes" rows="3" placeholder="Optional"></textarea></label>
         <button id="mark-applied" type="submit">Mark as applied</button>
+        <button id="save-later" type="button">Save for later</button>
       </form>
     </section>
 
@@ -39,6 +42,10 @@
         <label>Notes <textarea id="detail-notes" rows="4"></textarea></label>
         <button id="save-notes" type="button">Save notes</button>
       </div>
+    </section>
+
+    <section id="tab-bookmarks" class="panel hidden">
+      <div id="bookmark-list"></div>
     </section>
 
     <script src="../shared/url.js"></script>
