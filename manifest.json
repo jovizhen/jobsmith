@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Jobsmith — Application History",
+  "version": "0.1.0",
+  "description": "Remember which jobs you already applied to. Local-only history and duplicate warnings.",
+  "permissions": ["storage", "sidePanel"],
+  "host_permissions": ["http://*/*", "https://*/*", "file:///*"],
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "Jobsmith",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "48": "assets/icon48.png",
+      "128": "assets/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icon16.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.js"
+  },
+  "side_panel": {
+    "default_path": "src/popup/popup.html?side=1"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*", "file:///*"],
+      "js": [
+        "src/shared/url.js",
+        "src/shared/text.js",
+        "src/shared/match.js",
+        "src/shared/storage.js",
+        "src/content/extract.js",
+        "src/content/content.js"
+      ],
+      "css": ["src/content/content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

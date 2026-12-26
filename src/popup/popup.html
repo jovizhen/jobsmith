@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jobsmith</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Jobsmith</h1>
+      <p>Local application history. Nothing is submitted automatically.</p>
+      <button id="open-side" class="linkish" type="button">Open side panel</button>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="current" type="button">Current</button>
+      <button class="tab" data-tab="history" type="button">申请记录</button>
+      <button class="tab" data-tab="bookmarks" type="button">Saved</button>
+    </nav>
+
+    <section id="tab-current" class="panel">
+      <p id="page-status" class="muted">Open a job page to extract details.</p>
+      <div id="duplicate-box" class="warn hidden"></div>
+      <form id="job-form">
+        <label>Company <input id="company" name="company" /></label>
+        <label>Job title <input id="jobTitle" name="jobTitle" /></label>
+        <label>Application URL <input id="url" name="url" /></label>
+        <label>JD summary <textarea id="jdSummary" name="jdSummary" rows="4"></textarea></label>
+        <label>Resume filename <input id="resumeFilename" name="resumeFilename" placeholder="Best-effort from the page" /></label>
+        <label>Notes <textarea id="notes" name="notes" rows="3" placeholder="Optional"></textarea></label>
+        <button id="mark-applied" type="submit">Mark as applied</button>
+        <button id="save-later" type="button">Save for later</button>
+      </form>
+    </section>
+
+    <section id="tab-history" class="panel hidden">
+      <div id="history-list"></div>
+      <div id="history-detail" class="hidden">
+        <button id="back-to-list" class="linkish" type="button">← Back to list</button>
+        <dl id="detail-fields"></dl>
+        <label>Notes <textarea id="detail-notes" rows="4"></textarea></label>
+        <button id="save-notes" type="button">Save notes</button>
+      </div>
+    </section>
+
+    <section id="tab-bookmarks" class="panel hidden">
+      <div id="bookmark-list"></div>
+    </section>
+
+    <script src="../shared/url.js"></script>
+    <script src="../shared/text.js"></script>
+    <script src="../shared/match.js"></script>
+    <script src="../shared/storage.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
