@@ -39,8 +39,10 @@ Medium matches show a dismissible floating toast.
 2. Known job sites (LinkedIn, Greenhouse, Lever, Ashby, Workday, and others): only URLs for one posting.
 3. Employer pages with an embedded job id such as `gh_jid` or `ashby_jid`, unless the path is a search or listing page.
 4. Other employer career URLs (`/careers/...`, `/jobs/...`, `careers.example.com/...`): the page also needs an embedded application form, or job description wording such as responsibilities and qualifications. At least three kinds of wording are required, or two plus an Apply button.
+5. Application-style URLs (`/apply/<slug>`, `/roles/<slug>`, `/opportunity/<slug>`, `/tech-jobs/<slug>`, or an id such as `?jid=`): these shapes are also used for loans, schools, and grants, so the page needs hiring-specific wording (for example "job description", "what you'll do", or "required qualifications") plus duties, qualifications, and employment terms or pay. A form with a resume upload and another hiring question also counts.
+6. Any other URL: the page needs the same hiring-specific wording, duties, qualifications, terms and pay, and an Apply button or form. Homepages, articles, templates, and common mail, document, and social sites are excluded.
 
-Search, listing, sign-in, and bot-check pages are skipped. The content wording is English, so career pages in other languages usually need structured data.
+Search, listing, sign-in, and bot-check pages are skipped, as are application pages about credit, admissions, or rentals. The content wording is English, so pages in other languages usually need structured data.
 
 On other pages the popup still works. If the user recorded that exact URL, the strong-match banner still appears there, without the card or resume prompt.
 
@@ -52,7 +54,7 @@ Order:
 2. LinkedIn job-view selectors
 3. Greenhouse selectors, for both `job-boards.greenhouse.io` and legacy boards. The company comes from the embedded page data, the "Job Application for … at …" title, the logo, or the board name in the URL
 4. Lever selectors
-5. Generic fallbacks: `data-hirember-*`, `h1`, Open Graph, `document.title`. On job pages, wording such as "Careers at" is removed from the company, and the domain is the last fallback
+5. Generic fallbacks: `data-hirember-*`, `h1`, Open Graph, `document.title`. On job pages, wording such as "Careers at" is removed from the company, the part of the title that matches the domain is preferred, and the domain is the last fallback
 
 The JD summary is the first ~250 characters of extracted description text (target range 200–300).
 

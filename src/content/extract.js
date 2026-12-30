@@ -8,9 +8,19 @@
       .trim();
   }
 
+  // The extension's own card and prompts are not page content.
+  function isOwnUi(node) {
+    return Boolean(node && node.closest && node.closest("[class^='hirember-']"));
+  }
+
+  function pageNodes(doc, selector) {
+    return Array.from(doc.querySelectorAll(selector)).filter((node) => !isOwnUi(node));
+  }
+
   function firstText(doc, selectors) {
     for (const selector of selectors) {
-      const node = doc.querySelector(selector);
+      let node = doc.querySelector(selector);
+      if (isOwnUi(node)) node = pageNodes(doc, selector)[0];
       const value = textOf(node);
       if (value) return value;
     }
@@ -208,19 +218,28 @@
       .trim();
   }
 
-  // On a known job page, prefer the last segment of "Role - Team - Company".
-  function companyFromTitle(title, heading) {
+  const squash = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  // On a known job page, prefer the last segment of "Role - Team - Company",
+  // unless only an earlier segment names the site ("Brand - Tagline").
+  function companyFromTitle(title, heading, hostName) {
     const value = String(title || "").trim();
-    const at = value.match(/\s(?:at|@)\s+([^|@]+)$/i);
+    const at = value.match(/\s(?:at|@)\s+([^|@·]+?)(?:\s+·\s+[^|@·]+)?$/i);
     if (at) return cleanCompany(at[1]);
-    const parts = value.split(/\s+[|\-–—]\s+/).map((s) => s.trim()).filter(Boolean);
+    const parts = value.split(/\s+[|\-–—·•]\s+/).map((s) => s.trim()).filter(Boolean);
     if (parts.length < 2) {
       const only = cleanCompany(value);
       return only !== value ? only : "";
     }
     const h = String(heading || "").toLowerCase();
     const candidates = parts.filter((part) => !h || !h.includes(part.toLowerCase()));
-    return cleanCompany(candidates[candidates.length - 1] || "");
+    const last = candidates[candidates.length - 1] || "";
+    const host = squash(hostName);
+    if (host.length >= 4 && !squash(last).includes(host)) {
+      const branded = candidates.find((part) => squash(part).includes(host));
+      if (branded) return cleanCompany(branded);
+    }
+    return cleanCompany(last);
   }
 
   function companyFromHost(url) {
@@ -249,12 +268,13 @@
     if (jobLike) {
       fallbackCompany =
         cleanCompany(ogSite) ||
-        companyFromTitle(doc.title, heading) ||
-        companyFromTitle(ogTitle, heading) ||
+        companyFromTitle(doc.title, heading, companyFromHost(url)) ||
+        companyFromTitle(ogTitle, heading, companyFromHost(url)) ||
         (/ashbyhq\.com/i.test(url) ? slugToName(boardSlug(url)) : "") ||
         companyFromHost(url);
     }
     const description =
+      (jobLike && sectionAfterHeading(doc)) ||
       firstText(doc, [
         "[data-hirember-description]",
         "#job-description",
@@ -275,11 +295,62 @@
   const EMBEDDED_FORMS =
     'iframe[src*="greenhouse.io/embed/job_app"], iframe[src*="jobs.ashbyhq.com"], iframe[src*="jobs.lever.co"], iframe[src*="apply.workable.com"]';
 
+  function controlLabels(doc) {
+    return pageNodes(doc, "a, button, [role=button], input[type=submit]")
+      .map((node) => textOf(node) || String(node.getAttribute("value") || ""))
+      .filter((label) => label && label.length < 40);
+  }
+
+  const APPLY_LABEL = /^(?:easy |quick |start )?apply\b|^i(?:'|’)?m interested$/i;
+
   function hasApplyControl(doc) {
-    return Array.from(doc.querySelectorAll("a, button, [role=button], input[type=submit]")).some((node) => {
-      const label = textOf(node) || String(node.getAttribute("value") || "");
-      return label.length < 40 && /^(?:easy |quick )?apply\b|^i(?:'|’)?m interested$/i.test(label);
-    });
+    return controlLabels(doc).some((label) => APPLY_LABEL.test(label));
+  }
+
+  // Pages without <main> or <article>: start at a "Job description" heading.
+  function sectionAfterHeading(doc) {
+    if (doc.querySelector("[data-hirember-description], #job-description, .job-description, article, main")) return "";
+    const heading = pageNodes(doc, "h2, h3").find((node) =>
+      /^(?:job description|about (?:the|this) (?:role|job|position|work)|(?:role|position|job) (?:overview|summary)|overview|description|the role|what you(?:'|’)?ll do)$/i.test(textOf(node))
+    );
+    if (!heading) return "";
+    let text = "";
+    for (let node = heading.nextElementSibling; node && text.length < 400; node = node.nextElementSibling) {
+      text += " " + textOf(node);
+    }
+    text = text.trim();
+    if (text.length < 80 && heading.parentElement) {
+      const parent = textOf(heading.parentElement);
+      const at = parent.indexOf(textOf(heading));
+      if (at >= 0) text = parent.slice(at + textOf(heading).length).trim();
+    }
+    return text.slice(0, 2000);
+  }
+
+  function bodyText(doc) {
+    const body = doc.body || doc.querySelector("body");
+    return body ? body.innerText || body.textContent || "" : "";
+  }
+
+  // Cheap check before measuring a page whose URL says nothing about jobs.
+  function mayDescribeJob(doc, tier) {
+    const body = doc.body || doc.querySelector("body");
+    if (!body) return false;
+    if (tier === "apply" && doc.querySelector('input[type="file"], ' + EMBEDDED_FORMS)) return true;
+    return textApi.hasEvidence(String(body.textContent || "").slice(0, 200000));
+  }
+
+  function contentSignals(doc) {
+    const labels = controlLabels(doc);
+    const applies = labels.filter((label) => APPLY_LABEL.test(label));
+    const submits = labels.some((label) => /^(?:submit|send|start|begin|continue)(?: your| my| the| to)? application$|^submit application/i.test(label));
+    return {
+      text: bodyText(doc),
+      hasApply: applies.length > 0 || submits,
+      applyCount: applies.length,
+      hasForm: Boolean(doc.querySelector('input[type="file"]')),
+      embeddedForm: Boolean(doc.querySelector(EMBEDDED_FORMS)),
+    };
   }
 
   function propValue(node) {
@@ -299,7 +370,7 @@
 
   function visibleHeading(doc) {
     for (const selector of ["h1", "h2"]) {
-      const nodes = Array.from(doc.querySelectorAll(selector)).filter((node) => textOf(node));
+      const nodes = pageNodes(doc, selector).filter((node) => textOf(node));
       const shown = nodes.find((node) => !node.getClientRects || node.getClientRects().length > 0);
       if (shown) return textOf(shown);
     }
@@ -325,8 +396,7 @@
     ]);
     if (named) return named.replace(/\s+/g, " ").trim();
 
-    const candidates = Array.from(doc.querySelectorAll("span, div, p, a, li"))
-      .filter((node) => !(node.closest && node.closest("[class^='hirember-']")))
+    const candidates = pageNodes(doc, "span, div, p, a, li")
       .filter((node) => (node.textContent || "").length < 400)
       .map((node) => textOf(node))
       .filter((value) => /\.(pdf|docx?|rtf)$/i.test(value) && value.length < 120);
@@ -338,7 +408,13 @@
     const jsonLd = parseJsonLd(doc) || parseMicrodata(doc);
     const fixture = Boolean(doc.querySelector("[data-hirember-job]"));
     const structured = Boolean(jsonLd);
-    const jobLike = fixture || structured || textApi.looksLikeJobUrl(url);
+    let jobLike = fixture || structured || textApi.looksLikeJobUrl(url);
+    const tier = jobLike ? "" : textApi.contentTier(url);
+    if (tier && mayDescribeJob(doc, tier)) {
+      const extra = contentSignals(doc);
+      const heading = firstText(doc, ["[data-hirember-title]"]) || visibleHeading(doc) || splitTitle(doc.title).jobTitle;
+      jobLike = textApi.isLikelyJobPage({ ...extra, url, jobTitle: heading, pageTitle: doc.title });
+    }
     const source = jsonLd ? "jsonld" : detectSource(url);
     let fields = { company: "", jobTitle: "", description: "" };
 
@@ -382,12 +458,11 @@
 
     const signals = { url, fixture, structured, jobTitle: job.jobTitle, pageTitle: doc.title };
     if (!fixture && !structured && textApi.classifyUrl(url) === "career") {
-      const body = doc.body || doc.querySelector("body");
-      signals.text = body ? body.innerText || body.textContent || "" : "";
+      signals.text = bodyText(doc);
       signals.hasApply = hasApplyControl(doc);
       signals.embeddedForm = Boolean(doc.querySelector(EMBEDDED_FORMS));
     }
-    job.isJobPage = textApi.isLikelyJobPage(signals);
+    job.isJobPage = tier ? jobLike : textApi.isLikelyJobPage(signals);
     if (job.isJobPage) job.resumeFilename = extractResumeFilename(doc);
     return job;
   }

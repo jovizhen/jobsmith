@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const manifest = JSON.parse(read("manifest.json"));
-const { classifyUrl, isLikelyJobPage, detectSource } = require("../src/shared/detect.js");
+const { classifyUrl, contentTier, isLikelyJobPage, detectSource } = require("../src/shared/detect.js");
 const { createDrafts } = require("../src/shared/drafts.js");
 const storage = require("../src/shared/storage.js");
 
@@ -265,4 +265,104 @@ test("records saved before the rename are still readable", async () => {
   assert.equal((await api.getApplications())[0].id, "a1");
   assert.equal((await api.getBookmarks())[0].id, "b1");
   assert.equal(await api.hasConsent(), true);
+});
+
+// Modeled on a live posting served from /apply/<slug> with no structured data.
+const APPLY_URL =
+  "https://experts.afterquery.com/apply/computational-physics-researcher?src=Indeed&loc=remote-us&jid=AQ4-hs-physics-astrophysicist-us-remote";
+const APPLY_TITLE = "Computational Physics & Astrophysics Researcher (Task Author)";
+const APPLY_TEXT = [
+  APPLY_TITLE,
+  "Remote Contract $100/hr",
+  "What you'll need 1 step",
+  "Job Description",
+  "Turn computational work from your own physics research into paid evaluation tasks for AI models.",
+  "Requirements",
+  "Hands-on experience writing your own code, preferably Python, to simulate or analyze physical systems.",
+  "Work authorization: Must be able to work as an independent contractor without visa sponsorship.",
+  "Why Apply",
+  "Work on your own schedule: task-based, not a fixed hourly commitment.",
+  "Responsibilities",
+  "Design and author original research-grade evaluation tasks based on your own computational work.",
+  "Required Qualifications",
+  "Able to work independently and manage your own time.",
+  "Hourly rate $100/hr",
+  "Job Type Contract",
+].join("\n");
+
+test("job postings on /apply/ URLs are detected", () => {
+  const doc = fakeDoc({
+    title: "AfterQuery Experts - Transform the Future of Technology",
+    body: APPLY_TEXT,
+    nodes: { h1: APPLY_TITLE, main: APPLY_TEXT },
+  });
+  for (const url of [APPLY_URL, APPLY_URL.split("?")[0], "https://experts.afterquery.com/x?jid=42"]) {
+    assert.equal(contentTier(url), "apply", url);
+    const job = Hirember.extractJob(doc, url);
+    assert.equal(job.isJobPage, true, url);
+    assert.equal(job.jobTitle, APPLY_TITLE);
+    assert.equal(job.company, "AfterQuery Experts");
+  }
+});
+
+test("other application-style and unrecognized posting URLs are detected", () => {
+  const contract =
+    "Remote · Contract · $45-75/hr, paid weekly · 10-20 hrs/week. What the work involves: writing realistic engineering tasks. " +
+    "What we're looking for: solid professional software engineering experience. How it works: a short screener and a brief AI interview. " +
+    "Contract & Payment Terms: You will be engaged as an independent contractor. This is a fully remote opportunity.";
+  assert.equal(isLikelyJobPage({ url: "https://example.com/apply/start/abc", jobTitle: "Coding Benchmarks", text: contract }), true);
+
+  const form =
+    "Apply for this role. First name. Last name. Email. Upload your resume. Cover letter. " +
+    "Are you legally authorized to work in the United States? Will you now or in the future require visa sponsorship? " +
+    "Tell us why you are interested in joining our team and what you would like to work on here. Submit application.";
+  assert.equal(isLikelyJobPage({ url: "https://example.com/apply/123", jobTitle: "Data Analyst", text: form, hasForm: true }), true);
+
+  for (const url of ["https://example.com/roles/analyst", "https://example.com/tech-jobs/nyc/analyst", "https://example.com/view?id=9"]) {
+    assert.equal(isLikelyJobPage({ url, jobTitle: "Analyst", text: APPLY_TEXT, hasApply: true, applyCount: 1 }), true, url);
+  }
+});
+
+test("non-job application pages and ordinary pages stay quiet", () => {
+  const filler = " Please review the details below carefully before you continue with the next step.".repeat(4);
+  const quiet = [
+    ["https://bank.example.com/apply/credit-card", "Rewards Credit Card",
+      "Requirements: 2 years of experience managing credit. Responsibilities of the cardholder. Earn a full-time income. Salary and benefits. Annual percentage rate and credit score apply."],
+    ["https://school.example.com/apply/mba", "MBA Program",
+      "What you'll do: study finance. Requirements: 3 years of work experience, transcripts, and a resume. Full-time or part-time. Tuition and admissions details. How to apply."],
+    ["https://example.com/opportunity/grant-1", "Community Health Program",
+      "Responsibilities of the recipient. Requirements. Full-time staff. Compensation limits. How to apply."],
+    ["https://example.com/apply", "Apply for benefits", "Apply for retirement benefits online. Requirements and eligibility."],
+  ];
+  for (const [url, jobTitle, text] of quiet) {
+    assert.equal(isLikelyJobPage({ url, jobTitle, text: text + filler, hasApply: true, applyCount: 1, hasForm: true }), false, url);
+  }
+  const strong = { jobTitle: "Researcher", text: APPLY_TEXT, hasApply: true, applyCount: 1 };
+  for (const url of [
+    "https://example.com/",
+    "https://example.com/blog/post-1",
+    "https://example.com/careers",
+    "https://example.com/search",
+    "https://mail.google.com/mail/u/0/",
+    "https://docs.google.com/document/d/1",
+    "https://www.linkedin.com/feed/",
+    "file:///tmp/apply/x",
+  ]) assert.equal(isLikelyJobPage({ ...strong, url }), false, url);
+  // Unrecognized URLs also need a way to apply and a single posting.
+  assert.equal(isLikelyJobPage({ url: "https://example.com/x", jobTitle: "Researcher", text: APPLY_TEXT }), false);
+  assert.equal(isLikelyJobPage({ ...strong, url: "https://example.com/x", applyCount: 12 }), false);
+  assert.equal(isLikelyJobPage({ ...strong, url: "https://example.com/x", jobTitle: "Researcher job description template" }), false);
+  assert.equal(isLikelyJobPage({ ...strong, url: APPLY_URL, jobTitle: "Vercel Security Checkpoint" }), false);
+});
+
+test("the extension's own card is not read as the job title", () => {
+  const own = { textContent: "Hirember", closest: () => ({}), getAttribute: () => null };
+  const doc = fakeDoc({ title: "Data Analyst | Acme", body: APPLY_TEXT, nodes: { h2: own, main: APPLY_TEXT } });
+  assert.equal(Hirember.extractJob(doc, "https://acme.com/apply/analyst").jobTitle, "Data Analyst");
+  assert.equal(Hirember.extractJob(doc, "https://acme.com/about").jobTitle, "Data Analyst");
+});
+
+test("company comes from 'Role at Company · Board' titles", () => {
+  const doc = fakeDoc({ title: "HR Expert at AfterQuery · Keywork", body: APPLY_TEXT, nodes: { h1: "HR Expert" } });
+  assert.equal(Hirember.extractJob(doc, "https://joinkeywork.com/jobs/1").company, "AfterQuery");
 });

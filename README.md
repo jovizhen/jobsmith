@@ -47,7 +47,7 @@ The disclosure opens on first install and also appears in the popup until you ag
 
 ## How detection works
 
-The on-page card and resume prompt appear only on likely job pages: pages with structured job posting data, posting URLs on known job sites, and employer career pages whose content reads like a job description. The popup works on any http(s) page, and an exact URL match shows the banner on any page.
+The on-page card and resume prompt appear only on likely job pages: pages with structured job posting data, posting URLs on known job sites, employer career pages whose content reads like a job description, and application pages (such as `/apply/<role>`) or other pages with clear hiring content. The popup works on any http(s) page, and an exact URL match shows the banner on any page.
 
 **Strong match:** normalized application URL equals a saved URL. Hirember shows a dismissible top banner.
 
