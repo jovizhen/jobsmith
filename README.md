@@ -35,7 +35,7 @@ Suggested walkthrough:
 3. Click **Mark as applied** in the page card or popup. The first save should confirm the record was stored. It should not warn that the URL was already added.
 4. Reload the same URL, or open the `utm_source` variant. A top banner should say you already applied.
 5. Open the similar Acme fixture. A toast should warn that company and title look similar.
-6. Open **Applications**, click the saved row, edit notes, and save.
+6. Open **Applied**, click the saved row, edit notes, and save.
 7. On a job page, click **Save for later**. Open the **Saved** tab, confirm company and title are visible, click **Open job** to return to the original posting, then remove the bookmark if you want. Saving for later does not mark the job applied and does not trigger duplicate-applied warnings.
 
 If you open a fixture with `file://`, enable **Allow access to file URLs** on the extension details page. The local server path above is simpler.

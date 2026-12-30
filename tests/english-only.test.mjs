@@ -71,5 +71,5 @@ test("CJK check detects literal and escaped characters", () => {
   assert.equal(hasCjk(String.fromCodePoint(0x7533)), true);
   assert.equal(hasCjk("\\" + "u7533"), true);
   assert.equal(hasCjk("&#" + "30003;"), true);
-  assert.equal(hasCjk("Applications — saved · done…"), false);
+  assert.equal(hasCjk("Applied — saved · done…"), false);
 });
