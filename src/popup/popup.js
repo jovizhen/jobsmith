@@ -215,14 +215,33 @@
     $("detail-fields").innerHTML =
       field("Company", record.company) +
       field("Job title", record.jobTitle) +
-      field("Date", record.applicationDate) +
-      field("URL", record.url) +
+      field("Date", record.applicationDate);
+    const actions = $("detail-actions");
+    const canOpen = /^https?:\/\//i.test(record.url || "");
+    actions.textContent = "";
+    if (canOpen) actions.appendChild(openJobLink(record.url));
+    actions.classList.toggle("hidden", !canOpen);
+    $("detail-extra").innerHTML =
       field("Resume", record.resumeFilename || "—") +
       field("JD summary", record.jdSummary || "—");
     state.selectedNotes = record.notes || "";
     $("detail-notes").value = noteDrafts.has(record.id)
       ? noteDrafts.get(record.id)
       : state.selectedNotes;
+  }
+
+  function openJobLink(url) {
+    const link = document.createElement("a");
+    link.className = "open-job";
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Open job";
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      if (url) chrome.tabs.create({ url });
+    });
+    return link;
   }
 
   function field(label, value) {
@@ -320,16 +339,7 @@
         "</span>";
       const actions = document.createElement("div");
       actions.className = "bookmark-actions";
-      const link = document.createElement("a");
-      link.className = "open-job";
-      link.href = record.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = "Open job";
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
-        if (record.url) chrome.tabs.create({ url: record.url });
-      });
+      const link = openJobLink(record.url);
       const remove = document.createElement("button");
       remove.type = "button";
       remove.textContent = "Remove";
