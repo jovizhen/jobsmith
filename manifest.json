@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Jobsmith — Application History",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Remember which jobs you already applied to. Local-only history and duplicate warnings.",
   "permissions": ["storage", "sidePanel"],
   "host_permissions": ["http://*/*", "https://*/*", "file:///*"],
