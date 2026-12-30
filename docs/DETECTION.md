@@ -1,6 +1,6 @@
 # Detection, extraction, and fragility
 
-Jobsmith is a local tracker. It never submits applications and never bypasses CAPTCHAs or anti-bot checks.
+Hirember is a local tracker. It never submits applications and never bypasses CAPTCHAs or anti-bot checks.
 
 ## URL match (strong)
 
@@ -52,7 +52,7 @@ Order:
 2. LinkedIn job-view selectors
 3. Greenhouse selectors, for both `job-boards.greenhouse.io` and legacy boards. The company comes from the embedded page data, the "Job Application for … at …" title, the logo, or the board name in the URL
 4. Lever selectors
-5. Generic fallbacks: `data-jobsmith-*`, `h1`, Open Graph, `document.title`. On job pages, wording such as "Careers at" is removed from the company, and the domain is the last fallback
+5. Generic fallbacks: `data-hirember-*`, `h1`, Open Graph, `document.title`. On job pages, wording such as "Careers at" is removed from the company, and the domain is the last fallback
 
 The JD summary is the first ~250 characters of extracted description text (target range 200–300).
 

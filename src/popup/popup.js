@@ -1,13 +1,13 @@
 (function () {
   const isSidePanel = new URLSearchParams(location.search).get("side") === "1";
-  const drafts = Jobsmith.createDrafts();
+  const drafts = Hirember.createDrafts();
   const noteDrafts = new Map();
   const state = {
     tabId: null,
     windowId: null,
     job: null,
     key: null,
-    base: Jobsmith.pickFormFields(null),
+    base: Hirember.pickFormFields(null),
     status: "",
     notice: "",
     selectedId: null,
@@ -39,7 +39,7 @@
   }
 
   function fillForm(values) {
-    for (const field of Jobsmith.FORM_FIELDS) {
+    for (const field of Hirember.FORM_FIELDS) {
       const value = (values && values[field]) || "";
       if ($(field).value !== value) $(field).value = value;
     }
@@ -47,7 +47,7 @@
 
   function readForm() {
     const values = {};
-    for (const field of Jobsmith.FORM_FIELDS) values[field] = $(field).value;
+    for (const field of Hirember.FORM_FIELDS) values[field] = $(field).value;
     return values;
   }
 
@@ -77,7 +77,7 @@
     state.tabId = tabId;
     state.key = key;
     state.job = job;
-    state.base = Jobsmith.pickFormFields(job);
+    state.base = Hirember.pickFormFields(job);
     state.status = status;
     fillForm(drafts.resolve(key, state.base));
     const restored = drafts.has(key) ? " Your unsaved edits were kept." : "";
@@ -135,7 +135,7 @@
     }
     try {
       const response = await chrome.tabs.sendMessage(tabId, {
-        type: "JOBSMITH_GET_PAGE",
+        type: "HIREMBER_GET_PAGE",
       });
       if (stale()) return;
       if (!response || !response.ok) {
@@ -143,19 +143,19 @@
         return;
       }
       const job = response.job;
-      const applications = await Jobsmith.getApplications();
+      const applications = await Hirember.getApplications();
       if (stale()) return;
       const status = job.isJobPage
         ? "Extracted from this page (" + (job.source || "generic") + ")."
         : "This does not look like a job page. You can still fill the fields and mark applied.";
-      const keepWarning = state.notice && Jobsmith.normalizeUrl(job.url) === state.key;
-      showPage(tabId, Jobsmith.normalizeUrl(job.url), job, status);
-      if (!keepWarning) setDuplicate(Jobsmith.findDuplicate(job, applications));
+      const keepWarning = state.notice && Hirember.normalizeUrl(job.url) === state.key;
+      showPage(tabId, Hirember.normalizeUrl(job.url), job, status);
+      if (!keepWarning) setDuplicate(Hirember.findDuplicate(job, applications));
       setBookmarkButton(Boolean(response.bookmarked));
     } catch (_err) {
       if (stale()) return;
       unavailable(
-        "Open a regular http(s) job page, or reload this tab if it was open before Jobsmith was installed."
+        "Open a regular http(s) job page, or reload this tab if it was open before Hirember was installed."
       );
     }
   }
@@ -170,12 +170,12 @@
     // Only touch the page the form was loaded from.
     if (!state.tabId || !state.job) return;
     chrome.tabs
-      .sendMessage(state.tabId, { type: "JOBSMITH_RESCAN", justSaved })
+      .sendMessage(state.tabId, { type: "HIREMBER_RESCAN", justSaved })
       .catch(() => {});
   }
 
   async function renderHistory() {
-    const applications = await Jobsmith.getApplications();
+    const applications = await Hirember.getApplications();
     const list = $("history-list");
     const detail = $("history-detail");
     state.selectedId = null;
@@ -261,9 +261,9 @@
       company: $("company").value,
       jobTitle: $("jobTitle").value,
     };
-    const priorApplications = await Jobsmith.getApplications();
-    const priorDuplicate = Jobsmith.findDuplicate(draft, priorApplications);
-    const record = await Jobsmith.upsertApplication({
+    const priorApplications = await Hirember.getApplications();
+    const priorDuplicate = Hirember.findDuplicate(draft, priorApplications);
+    const record = await Hirember.upsertApplication({
       company: draft.company,
       jobTitle: draft.jobTitle,
       url: draft.url,
@@ -280,13 +280,13 @@
     // Only warn when a match already existed before this click. The row just
     // written for the current page is not a duplicate of itself.
     setDuplicate(priorDuplicate);
-    const bookmarks = await Jobsmith.getBookmarks();
-    setBookmarkButton(Boolean(Jobsmith.findBookmark(draft, bookmarks)));
+    const bookmarks = await Hirember.getBookmarks();
+    setBookmarkButton(Boolean(Hirember.findBookmark(draft, bookmarks)));
   });
 
   async function renderBookmarks() {
-    const bookmarks = await Jobsmith.getBookmarks();
-    const applications = await Jobsmith.getApplications();
+    const bookmarks = await Hirember.getBookmarks();
+    const applications = await Hirember.getApplications();
     const list = $("bookmark-list");
     if (!bookmarks.length) {
       list.innerHTML = '<p class="empty">No jobs saved for later.</p>';
@@ -294,7 +294,7 @@
     }
     list.innerHTML = "";
     bookmarks.forEach((record) => {
-      const applied = Jobsmith.findDuplicate(
+      const applied = Hirember.findDuplicate(
         { url: record.url, company: record.company, jobTitle: record.jobTitle },
         applications
       );
@@ -334,7 +334,7 @@
       remove.type = "button";
       remove.textContent = "Remove";
       remove.addEventListener("click", async () => {
-        await Jobsmith.removeBookmark(record.id);
+        await Hirember.removeBookmark(record.id);
         renderBookmarks();
         if (state.key && record.normalizedUrl === state.key) setBookmarkButton(false);
       });
@@ -354,11 +354,11 @@
       jdSummary: $("jdSummary").value,
     };
     if ($("save-later").dataset.bookmarked === "1") {
-      await Jobsmith.removeBookmark(draft.url);
+      await Hirember.removeBookmark(draft.url);
       setBookmarkButton(false);
       setNotice("Bookmark removed.");
     } else {
-      await Jobsmith.upsertBookmark(draft);
+      await Hirember.upsertBookmark(draft);
       setBookmarkButton(true);
       setNotice("Saved for later. This does not mark the job as applied.");
     }
@@ -382,7 +382,7 @@
     if (!state.selectedId) return;
     const id = state.selectedId;
     const notes = $("detail-notes").value;
-    const updated = await Jobsmith.updateApplication(id, { notes });
+    const updated = await Hirember.updateApplication(id, { notes });
     if (updated) {
       noteDrafts.delete(id);
       if (state.selectedId === id) state.selectedNotes = notes;
@@ -398,7 +398,7 @@
     $("open-side").classList.add("hidden");
     $("open-privacy").classList.add("hidden");
     $("consent-root").classList.remove("hidden");
-    const status = Jobsmith.renderConsent($("consent-root"), {
+    const status = Hirember.renderConsent($("consent-root"), {
       granted: state.granted,
       onAgree: () => {
         state.reviewing = false;
@@ -446,8 +446,8 @@
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
-    if (changes[Jobsmith.CONSENT_KEY]) {
-      const granted = Jobsmith.isConsentGranted(changes[Jobsmith.CONSENT_KEY].newValue);
+    if (changes[Hirember.CONSENT_KEY]) {
+      const granted = Hirember.isConsentGranted(changes[Hirember.CONSENT_KEY].newValue);
       if (granted !== state.granted) {
         state.reviewing = false;
         applyConsent(granted);
@@ -469,7 +469,7 @@
       if (info.status === "complete" || info.url) scheduleRefresh(50);
     });
     chrome.runtime.onMessage.addListener((message, sender) => {
-      if (!message || message.type !== "JOBSMITH_PAGE_CHANGED") return;
+      if (!message || message.type !== "HIREMBER_PAGE_CHANGED") return;
       if (sender.tab && sender.tab.active &&
           (state.windowId === null || sender.tab.windowId === state.windowId)) {
         scheduleRefresh(50);
@@ -479,6 +479,6 @@
 
   (async () => {
     if (isSidePanel) state.windowId = (await chrome.windows.getCurrent()).id;
-    applyConsent(await Jobsmith.hasConsent());
+    applyConsent(await Hirember.hasConsent());
   })();
 })();

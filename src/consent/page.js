@@ -3,11 +3,11 @@
   let message = "";
 
   async function render() {
-    const granted = await Jobsmith.hasConsent();
-    const status = Jobsmith.renderConsent(root, {
+    const granted = await Hirember.hasConsent();
+    const status = Hirember.renderConsent(root, {
       granted,
       onAgree: () => {
-        message = "Jobsmith is on. Open a job posting to get started. You can close this tab.";
+        message = "Hirember is on. Open a job posting to get started. You can close this tab.";
         render();
       },
       onDecline: (text) => {
@@ -19,7 +19,7 @@
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes[Jobsmith.CONSENT_KEY]) {
+    if (area === "local" && changes[Hirember.CONSENT_KEY]) {
       window.setTimeout(render, 0);
     }
   });

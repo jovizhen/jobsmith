@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Jobsmith — Application History",
+  "name": "Hirember — Job Application Tracker",
   "version": "0.2.0",
   "description": "Remember which jobs you already applied to. Local-only history and duplicate warnings.",
   "permissions": [
@@ -9,7 +9,7 @@
   ],
   "action": {
     "default_popup": "src/popup/popup.html",
-    "default_title": "Jobsmith",
+    "default_title": "Hirember",
     "default_icon": {
       "16": "assets/icon16.png",
       "48": "assets/icon48.png",

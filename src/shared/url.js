@@ -56,5 +56,5 @@
 
   const api = { normalizeUrl, TRACKING_PARAMS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  root.Jobsmith = Object.assign(root.Jobsmith || {}, api);
+  root.Hirember = Object.assign(root.Hirember || {}, api);
 })(typeof globalThis !== "undefined" ? globalThis : this);

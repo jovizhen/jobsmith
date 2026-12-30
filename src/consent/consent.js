@@ -1,14 +1,14 @@
 (function (root) {
   const SECTIONS = [
     {
-      title: "What Jobsmith reads",
+      title: "What Hirember reads",
       body:
-        "When you open a web page, Jobsmith reads its address and content on your device. It looks for job postings and checks the page against the jobs you have saved. On job pages it also reads the name of a selected or displayed document, such as a resume. It never reads the contents of your files.",
+        "When you open a web page, Hirember reads its address and content on your device. It looks for job postings and checks the page against the jobs you have saved. On job pages it also reads the name of a selected or displayed document, such as a resume. It never reads the contents of your files.",
     },
     {
-      title: "What Jobsmith saves",
+      title: "What Hirember saves",
       body:
-        "A job is saved only when you click \"Mark as applied\" or \"Save for later\". A record holds the page address, company, job title, a short excerpt of the description, and the date. Applications can also hold a resume file name and your notes. Jobsmith does not keep a history of other pages you visit.",
+        "A job is saved only when you click \"Mark as applied\" or \"Save for later\". A record holds the page address, company, job title, a short excerpt of the description, and the date. Applications can also hold a resume file name and your notes. Hirember does not keep a history of other pages you visit.",
     },
     {
       title: "How it is used",
@@ -18,12 +18,12 @@
     {
       title: "Where it stays",
       body:
-        "Records stay in this browser. Jobsmith has no account, server, or analytics, and sends nothing to the developer or anyone else. If you dismiss a message on a page, a temporary flag with that page's address (and file name, for a resume prompt) is kept in the site's session storage until the tab closes. The website can see that flag and the messages Jobsmith shows on its pages.",
+        "Records stay in this browser. Hirember has no account, server, or analytics, and sends nothing to the developer or anyone else. If you dismiss a message on a page, a temporary flag with that page's address (and file name, for a resume prompt) is kept in the site's session storage until the tab closes. The website can see that flag and the messages Hirember shows on its pages.",
     },
     {
       title: "Your control",
       body:
-        "You can turn Jobsmith off at any time from the Privacy link in the popup. Removing the extension deletes all of its data.",
+        "You can turn Hirember off at any time from the Privacy link in the popup. Removing the extension deletes all of its data.",
     },
   ];
 
@@ -39,11 +39,11 @@
     container.textContent = "";
     const box = el("section", "consent");
     box.setAttribute("aria-labelledby", "consent-title");
-    const heading = el("h2", "consent-title", "Before Jobsmith starts");
+    const heading = el("h2", "consent-title", "Before Hirember starts");
     heading.id = "consent-title";
     box.appendChild(heading);
     box.appendChild(
-      el("p", "consent-lead", "Jobsmith needs your permission to read web pages so it can track your job applications. Here is what it does.")
+      el("p", "consent-lead", "Hirember needs your permission to read web pages so it can track your job applications. Here is what it does.")
     );
     for (const section of SECTIONS) {
       box.appendChild(el("h3", "", section.title));
@@ -53,11 +53,11 @@
     const status = el("p", "consent-status");
     status.setAttribute("role", "status");
 
-    const agree = el("button", "consent-agree", opts.granted ? "Keep Jobsmith on" : "Agree and turn on");
+    const agree = el("button", "consent-agree", opts.granted ? "Keep Hirember on" : "Agree and turn on");
     agree.type = "button";
     agree.id = "consent-agree";
     agree.addEventListener("click", async () => {
-      if (!opts.granted) await root.Jobsmith.setConsent(true);
+      if (!opts.granted) await root.Hirember.setConsent(true);
       if (opts.onAgree) opts.onAgree();
     });
 
@@ -65,10 +65,10 @@
     decline.type = "button";
     decline.id = "consent-decline";
     decline.addEventListener("click", async () => {
-      await root.Jobsmith.setConsent(false);
+      await root.Hirember.setConsent(false);
       status.textContent = opts.granted
-        ? "Jobsmith is off and no longer reads web pages. Your saved records stay in this browser."
-        : "Jobsmith is off and will not read any web pages. You can turn it on later from the Jobsmith icon.";
+        ? "Hirember is off and no longer reads web pages. Your saved records stay in this browser."
+        : "Hirember is off and will not read any web pages. You can turn it on later from the Hirember icon.";
       if (opts.onDecline) opts.onDecline(status.textContent);
     });
 
@@ -80,5 +80,5 @@
     return status;
   }
 
-  root.Jobsmith = Object.assign(root.Jobsmith || {}, { renderConsent });
+  root.Hirember = Object.assign(root.Hirember || {}, { renderConsent });
 })(typeof globalThis !== "undefined" ? globalThis : this);

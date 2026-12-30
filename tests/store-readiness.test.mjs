@@ -62,7 +62,7 @@ function loadScripts(files, extra = {}) {
 }
 
 const SHARED = manifest.content_scripts[0].js.filter((f) => f !== "src/content/content.js");
-const { Jobsmith } = loadScripts(SHARED);
+const { Hirember } = loadScripts(SHARED);
 
 test("manifest drops file access and the redundant host_permissions", () => {
   assert.equal(manifest.host_permissions, undefined);
@@ -132,7 +132,7 @@ test("ordinary pages are not job pages but still prefill the popup", () => {
       'input[type="file"]': { files: [{ name: "taxes.pdf" }] },
     },
   });
-  const job = Jobsmith.extractJob(doc, "https://en.wikipedia.org/wiki/Cat");
+  const job = Hirember.extractJob(doc, "https://en.wikipedia.org/wiki/Cat");
   assert.equal(job.isJobPage, false);
   assert.equal(job.jobTitle, "Cat");
   assert.equal(job.url, "https://en.wikipedia.org/wiki/Cat");
@@ -149,7 +149,7 @@ test("extractJob detects employer career pages and cleans the company", () => {
       'input[type="file"]': [{ files: [{ name: "photo.png" }] }, { files: [{ name: "cv.pdf" }] }],
     },
   });
-  const job = Jobsmith.extractJob(doc, "https://acme.com/careers/backend-engineer");
+  const job = Hirember.extractJob(doc, "https://acme.com/careers/backend-engineer");
   assert.equal(job.isJobPage, true);
   assert.equal(job.company, "Acme");
   assert.equal(job.resumeFilename, "cv.pdf");
@@ -159,7 +159,7 @@ test("Greenhouse company is found on current and legacy boards", () => {
   const url = "https://job-boards.greenhouse.io/acme-labs/jobs/123";
   const base = { ".job__title h1": "Engineer at Scale", ".job__description": "Build things." };
   const extract = (extra) =>
-    Jobsmith.extractJob(fakeDoc({ title: extra.title || "", nodes: { ...base, ...extra.nodes } }), url);
+    Hirember.extractJob(fakeDoc({ title: extra.title || "", nodes: { ...base, ...extra.nodes } }), url);
 
   const fromTitle = extract({ title: "Job Application for Engineer at Scale at Acme Labs Inc" });
   assert.equal(fromTitle.company, "Acme Labs Inc");
@@ -201,7 +201,7 @@ test("content script touches no page data before consent", async () => {
   vm.runInContext(read("src/content/content.js"), context);
   await new Promise((r) => setTimeout(r, 10));
 
-  for (const type of ["JOBSMITH_GET_PAGE", "JOBSMITH_RESCAN"]) {
+  for (const type of ["HIREMBER_GET_PAGE", "HIREMBER_RESCAN"]) {
     const reply = await new Promise((resolve) => listeners.message[0]({ type }, {}, resolve));
     assert.equal(reply.ok, false);
     assert.equal(reply.consent, false);
@@ -210,9 +210,9 @@ test("content script touches no page data before consent", async () => {
   await new Promise((r) => setTimeout(r, 10));
   assert.deepEqual(touched, []);
 
-  await context.Jobsmith.setConsent(true);
-  assert.equal(await context.Jobsmith.hasConsent(), true);
-  await context.Jobsmith.setConsent(false);
+  await context.Hirember.setConsent(true);
+  assert.equal(await context.Hirember.hasConsent(), true);
+  await context.Hirember.setConsent(false);
   assert.equal(data.consent.granted, false);
 });
 
@@ -236,4 +236,33 @@ test("drafts keep edits per page and follow fresh values elsewhere", () => {
   assert.equal(drafts.resolve("a", a).notes, "Call Sam");
   drafts.clearAll();
   assert.equal(drafts.resolve("a", a).notes, "");
+});
+
+test("the extension is named Hirember everywhere users see it", () => {
+  assert.equal(manifest.name, "Hirember — Job Application Tracker");
+  assert.equal(manifest.action.default_title, "Hirember");
+  for (const file of ["src/popup/popup.html", "src/consent/consent.html", "src/consent/consent.js", "src/content/content.js"]) {
+    assert.match(read(file), /Hirember/, file);
+  }
+  const files = ["manifest.json", "README.md"];
+  for (const dir of ["src", "docs", "fixtures"]) {
+    for (const entry of fs.readdirSync(path.join(ROOT, dir), { recursive: true, withFileTypes: true })) {
+      if (entry.isFile()) files.push(path.relative(ROOT, path.join(entry.parentPath, entry.name)));
+    }
+  }
+  for (const file of files) assert.doesNotMatch(read(file), /jobsmith/i, file);
+});
+
+test("records saved before the rename are still readable", async () => {
+  const application = { id: "a1", company: "Acme", jobTitle: "Engineer", url: "https://a.test/1", normalizedUrl: "https://a.test/1" };
+  const bookmark = { id: "b1", company: "Northwind", jobTitle: "Designer", url: "https://b.test/2", normalizedUrl: "https://b.test/2" };
+  const { chrome } = fakeChrome({
+    applications: [application],
+    bookmarks: [bookmark],
+    consent: { granted: true, version: 1, grantedAt: "2026-12-30T12:00:00.000Z" },
+  });
+  const { Hirember: api } = loadScripts(SHARED, { chrome });
+  assert.equal((await api.getApplications())[0].id, "a1");
+  assert.equal((await api.getBookmarks())[0].id, "b1");
+  assert.equal(await api.hasConsent(), true);
 });

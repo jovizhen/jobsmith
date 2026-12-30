@@ -1,8 +1,8 @@
-# Jobsmith — Application History
+# Hirember — Job Application Tracker
 
 Chrome extension MVP for “I can’t remember which jobs I already applied to.”
 
-When you open a job page, Jobsmith extracts the company, title, and a short JD summary, then warns you if you already marked that job applied. History stays in `chrome.storage.local` on this browser only. There is no cloud sync and no backend.
+When you open a job page, Hirember extracts the company, title, and a short JD summary, then warns you if you already marked that job applied. History stays in `chrome.storage.local` on this browser only. There is no cloud sync and no backend.
 
 Form autofill is out of scope for this MVP.
 
@@ -12,8 +12,8 @@ Form autofill is out of scope for this MVP.
 2. Open `chrome://extensions`.
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and select the folder that contains `manifest.json`.
-5. On the page that opens, review the disclosure and click **Agree and turn on**. Jobsmith reads no page data until you agree.
-6. Pin Jobsmith if you want the popup handy.
+5. On the page that opens, review the disclosure and click **Agree and turn on**. Hirember reads no page data until you agree.
+6. Pin Hirember if you want the popup handy.
 7. Optional: open the side panel from the popup (**Open side panel**). It follows the active tab and keeps unsaved edits for each page while it stays open.
 
 ## Demo without LinkedIn
@@ -32,26 +32,26 @@ python3 -m http.server 8765
 Suggested walkthrough:
 
 1. Open the Acme fixture. Confirm the popup extracted company, title, and summary.
-2. Optionally choose a resume file. Jobsmith offers to record; it does not save until you confirm.
+2. Optionally choose a resume file. Hirember offers to record; it does not save until you confirm.
 3. Click **Mark as applied** in the page card or popup. The first save should confirm the record was stored. It should not warn that the URL was already added.
 4. Reload the same URL, or open the `utm_source` variant. A top banner should say you already applied.
 5. Open the similar Acme fixture. A toast should warn that company and title look similar.
 6. Open **Applied**, click the saved row, edit notes, and save.
 7. On a job page, click **Save for later**. Open the **Saved** tab, confirm company and title are visible, click **Open job** to return to the original posting, then remove the bookmark if you want. Saving for later does not mark the job applied and does not trigger duplicate-applied warnings.
 
-Fixtures must be served over http. Jobsmith does not run on `file://` pages.
+Fixtures must be served over http. Hirember does not run on `file://` pages.
 
 ## Consent and privacy
 
-The disclosure opens on first install and also appears in the popup until you agree. Use the **Privacy** link at the top of the popup to review it or turn Jobsmith off. Consent is stored under the `consent` key. Raise `CONSENT_VERSION` in `src/shared/storage.js` if data practices change, so users are asked again.
+The disclosure opens on first install and also appears in the popup until you agree. Use the **Privacy** link at the top of the popup to review it or turn Hirember off. Consent is stored under the `consent` key. Raise `CONSENT_VERSION` in `src/shared/storage.js` if data practices change, so users are asked again.
 
 ## How detection works
 
 The on-page card and resume prompt appear only on likely job pages: pages with structured job posting data, posting URLs on known job sites, and employer career pages whose content reads like a job description. The popup works on any http(s) page, and an exact URL match shows the banner on any page.
 
-**Strong match:** normalized application URL equals a saved URL. Jobsmith shows a dismissible top banner.
+**Strong match:** normalized application URL equals a saved URL. Hirember shows a dismissible top banner.
 
-**Medium match:** the URL is different, but company **and** job title are both highly similar. Jobsmith shows a dismissible toast.
+**Medium match:** the URL is different, but company **and** job title are both highly similar. Hirember shows a dismissible toast.
 
 URL normalization strips the hash, a trailing slash, `utm_*` params, and common tracking params (`fbclid`, `gclid`, `refId`, `trackingId`, and similar).
 
@@ -59,7 +59,7 @@ Similarity normalizes case, whitespace, and punctuation. Company names drop suff
 
 ## Recording rules
 
-- Jobsmith never claims you applied unless you click **Mark as applied**.
+- Hirember never claims you applied unless you click **Mark as applied**.
 - **Save for later** stores a bookmark only. Bookmarks are not applied records.
 - A bookmarked job that is later marked applied stays in **Saved** until you remove it, and the list shows applied status.
 - Duplicate banners and toasts are dismissible.

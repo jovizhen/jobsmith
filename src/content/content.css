@@ -1,17 +1,17 @@
-html.jobsmith-has-banner {
+html.hirember-has-banner {
   padding-top: 44px;
 }
 
-.jobsmith-banner,
-.jobsmith-toast,
-.jobsmith-card,
-.jobsmith-resume-offer {
+.hirember-banner,
+.hirember-toast,
+.hirember-card,
+.hirember-resume-offer {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   box-sizing: border-box;
   z-index: 2147483646;
 }
 
-.jobsmith-banner {
+.hirember-banner {
   position: fixed;
   top: 0;
   left: 0;
@@ -28,13 +28,13 @@ html.jobsmith-has-banner {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
-.jobsmith-banner strong {
+.hirember-banner strong {
   font-weight: 650;
 }
 
-.jobsmith-toast,
-.jobsmith-card,
-.jobsmith-resume-offer {
+.hirember-toast,
+.hirember-card,
+.hirember-resume-offer {
   position: fixed;
   right: 16px;
   width: min(340px, calc(100vw - 32px));
@@ -46,42 +46,42 @@ html.jobsmith-has-banner {
   padding: 12px 14px;
 }
 
-.jobsmith-toast {
+.hirember-toast {
   bottom: 16px;
 }
 
-.jobsmith-card {
+.hirember-card {
   left: 16px;
   right: auto;
   bottom: 16px;
 }
 
-.jobsmith-resume-offer {
+.hirember-resume-offer {
   bottom: 16px;
 }
 
-.jobsmith-card h2,
-.jobsmith-toast h2,
-.jobsmith-resume-offer h2 {
+.hirember-card h2,
+.hirember-toast h2,
+.hirember-resume-offer h2 {
   margin: 0 0 6px;
   font-size: 13px;
   letter-spacing: 0.01em;
 }
 
-.jobsmith-muted {
+.hirember-muted {
   margin: 0 0 10px;
   color: #3f5f5c;
   font-size: 12px;
   line-height: 1.4;
 }
 
-.jobsmith-actions {
+.hirember-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.jobsmith-btn {
+.hirember-btn {
   appearance: none;
   border: 0;
   border-radius: 7px;
@@ -92,12 +92,12 @@ html.jobsmith-has-banner {
   color: #fff;
 }
 
-.jobsmith-btn.secondary {
+.hirember-btn.secondary {
   background: #e2e8f0;
   color: #134e4a;
 }
 
-.jobsmith-close {
+.hirember-close {
   appearance: none;
   border: 0;
   background: transparent;
@@ -108,11 +108,11 @@ html.jobsmith-has-banner {
   padding: 0 2px;
 }
 
-.jobsmith-banner .jobsmith-close {
+.hirember-banner .hirember-close {
   color: #fff;
 }
 
-.jobsmith-saved {
+.hirember-saved {
   position: fixed;
   left: 16px;
   bottom: 148px;
@@ -128,7 +128,7 @@ html.jobsmith-has-banner {
   z-index: 2147483646;
 }
 
-.jobsmith-saved .jobsmith-muted {
+.hirember-saved .hirember-muted {
   margin: 6px 0 0;
   color: #047857;
 }

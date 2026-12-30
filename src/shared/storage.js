@@ -80,7 +80,7 @@
     const appliedAt = input.appliedAt || new Date().toISOString();
     const url = input.url || "";
     const normalizeUrl =
-      (root.Jobsmith && root.Jobsmith.normalizeUrl) ||
+      (root.Hirember && root.Hirember.normalizeUrl) ||
       ((value) => value);
     return {
       id: input.id || makeId(),
@@ -128,7 +128,7 @@
     const savedAt = input.savedAt || new Date().toISOString();
     const url = input.url || "";
     const normalizeUrl =
-      (root.Jobsmith && root.Jobsmith.normalizeUrl) ||
+      (root.Hirember && root.Hirember.normalizeUrl) ||
       ((value) => value);
     return {
       id: input.id || makeId(),
@@ -145,7 +145,7 @@
   function findBookmark(job, bookmarks) {
     const list = Array.isArray(bookmarks) ? bookmarks : [];
     const normalizeUrl =
-      (root.Jobsmith && root.Jobsmith.normalizeUrl) ||
+      (root.Hirember && root.Hirember.normalizeUrl) ||
       ((value) => value);
     const normalizedUrl = normalizeUrl(job && job.url);
     if (!normalizedUrl) return null;
@@ -185,7 +185,7 @@
   async function removeBookmark(idOrUrl) {
     const bookmarks = await getBookmarks();
     const normalizeUrl =
-      (root.Jobsmith && root.Jobsmith.normalizeUrl) ||
+      (root.Hirember && root.Hirember.normalizeUrl) ||
       ((value) => value);
     const normalized = normalizeUrl(idOrUrl);
     const next = bookmarks.filter(
@@ -230,5 +230,5 @@
     todayDate,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  root.Jobsmith = Object.assign(root.Jobsmith || {}, api);
+  root.Hirember = Object.assign(root.Hirember || {}, api);
 })(typeof globalThis !== "undefined" ? globalThis : this);

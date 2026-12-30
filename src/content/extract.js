@@ -1,5 +1,5 @@
 (function (root) {
-  const textApi = root.Jobsmith || {};
+  const textApi = root.Hirember || {};
 
   function textOf(node) {
     if (!node) return "";
@@ -256,7 +256,7 @@
     }
     const description =
       firstText(doc, [
-        "[data-jobsmith-description]",
+        "[data-hirember-description]",
         "#job-description",
         ".job-description",
         "article",
@@ -264,10 +264,10 @@
       ]) || attr(doc, 'meta[name="description"]', "content");
     return {
       company:
-        firstText(doc, ["[data-jobsmith-company]", ".company", ".company-name"]) ||
+        firstText(doc, ["[data-hirember-company]", ".company", ".company-name"]) ||
         fallbackCompany,
       jobTitle:
-        firstText(doc, ["[data-jobsmith-title]"]) || heading || split.jobTitle,
+        firstText(doc, ["[data-hirember-title]"]) || heading || split.jobTitle,
       description,
     };
   }
@@ -317,7 +317,7 @@
     if (fileInput) return fileInput.files[0].name;
 
     const named = firstText(doc, [
-      "[data-jobsmith-resume]",
+      "[data-hirember-resume]",
       ".jobs-document-upload-redesign-card__file-name",
       ".jobs-resume-picker__resume-name",
       ".resume-upload-filename",
@@ -326,7 +326,7 @@
     if (named) return named.replace(/\s+/g, " ").trim();
 
     const candidates = Array.from(doc.querySelectorAll("span, div, p, a, li"))
-      .filter((node) => !(node.closest && node.closest("[class^='jobsmith-']")))
+      .filter((node) => !(node.closest && node.closest("[class^='hirember-']")))
       .filter((node) => (node.textContent || "").length < 400)
       .map((node) => textOf(node))
       .filter((value) => /\.(pdf|docx?|rtf)$/i.test(value) && value.length < 120);
@@ -336,7 +336,7 @@
   function extractJob(doc, locationHref) {
     const url = locationHref || (doc.location && doc.location.href) || "";
     const jsonLd = parseJsonLd(doc) || parseMicrodata(doc);
-    const fixture = Boolean(doc.querySelector("[data-jobsmith-job]"));
+    const fixture = Boolean(doc.querySelector("[data-hirember-job]"));
     const structured = Boolean(jsonLd);
     const jobLike = fixture || structured || textApi.looksLikeJobUrl(url);
     const source = jsonLd ? "jsonld" : detectSource(url);
@@ -398,5 +398,5 @@
     extractResumeFilename,
     isResumeFile,
   };
-  root.Jobsmith = Object.assign(root.Jobsmith || {}, api);
+  root.Hirember = Object.assign(root.Hirember || {}, api);
 })(typeof globalThis !== "undefined" ? globalThis : this);
