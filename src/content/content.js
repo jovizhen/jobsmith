@@ -5,6 +5,9 @@
   let lastSignature = "";
   let justSavedNormalizedUrl = "";
   let scanTimer = 0;
+  let active = false;
+  let observer = null;
+  let announced = "";
 
   function dismissed(key) {
     try {
@@ -214,19 +217,54 @@
     return Jobsmith.extractJob(document, location.href);
   }
 
-  async function scanPage() {
-    const job = await currentJob();
-    if (!job.isJobPage) {
-      clearDuplicateUi();
-      removeUi(".jobsmith-card, .jobsmith-resume-offer, .jobsmith-saved");
-      return job;
+  function announce(job) {
+    // Lets an open side panel follow single-page navigation and late content.
+    const key = JSON.stringify([job.url, job.company, job.jobTitle, job.resumeFilename, job.isJobPage]);
+    if (key === announced) return;
+    announced = key;
+    try {
+      chrome.runtime.sendMessage({ type: "JOBSMITH_PAGE_CHANGED" }).catch(() => {});
+    } catch (_err) {
+      // The extension was reloaded or removed.
     }
+  }
+
+  function clearAllUi() {
+    clearDuplicateUi();
+    removeUi(".jobsmith-card, .jobsmith-resume-offer, .jobsmith-saved");
+  }
+
+  async function scanPage() {
+    if (!active) return null;
+    const job = await currentJob();
     const applications = await Jobsmith.getApplications();
     const bookmarks = await Jobsmith.getBookmarks();
+    if (!active) return null;
+    announce(job);
     const duplicate = Jobsmith.findDuplicate(job, applications);
     const bookmarked = Boolean(Jobsmith.findBookmark(job, bookmarks));
+    const currentNormalized = Jobsmith.normalizeUrl(job.url);
+    const justSavedThisPage =
+      justSavedNormalizedUrl && justSavedNormalizedUrl === currentNormalized;
+
+    if (!job.isJobPage) {
+      // Exact URL matches still warn on pages that were recorded manually.
+      const exact = duplicate && duplicate.level === "strong" ? duplicate : null;
+      const quietSignature = JSON.stringify({
+        url: currentNormalized,
+        duplicateId: exact && exact.match.id,
+        saved: Boolean(justSavedThisPage),
+      });
+      if (quietSignature === lastSignature) return job;
+      lastSignature = quietSignature;
+      clearAllUi();
+      if (exact && justSavedThisPage) showSavedConfirmation(exact.match);
+      else if (exact) showBanner(exact.match);
+      return job;
+    }
+
     const signature = JSON.stringify({
-      url: Jobsmith.normalizeUrl(job.url),
+      url: currentNormalized,
       company: job.company,
       jobTitle: job.jobTitle,
       resume: job.resumeFilename,
@@ -239,9 +277,6 @@
     }
     lastSignature = signature;
     clearDuplicateUi();
-    const currentNormalized = Jobsmith.normalizeUrl(job.url);
-    const justSavedThisPage =
-      justSavedNormalizedUrl && justSavedNormalizedUrl === currentNormalized;
     if (duplicate && duplicate.level === "strong" && justSavedThisPage) {
       // The record was written by this click. Do not treat the current page's
       // own new row as a duplicate warning.
@@ -269,37 +304,51 @@
     return job;
   }
 
-  function watchResumeInputs() {
-    document.addEventListener(
-      "change",
-      (event) => {
-        const input = event.target;
-        if (!input || input.tagName !== "INPUT" || input.type !== "file") return;
-        const file = input.files && input.files[0];
-        if (!file || !file.name) return;
-        currentJob().then((job) => {
-          if (!job.isJobPage) return;
-          lastResume = file.name;
-          job.resumeFilename = file.name;
-          showResumeOffer(job, file.name);
-        });
-      },
-      true
-    );
+  function onFileChange(event) {
+    if (!active) return;
+    const input = event.target;
+    if (!input || input.tagName !== "INPUT" || input.type !== "file") return;
+    const file = input.files && input.files[0];
+    if (!file || !Jobsmith.isResumeFile(file.name)) return;
+    currentJob().then((job) => {
+      if (!active || !job.isJobPage) return;
+      lastResume = file.name;
+      job.resumeFilename = file.name;
+      showResumeOffer(job, file.name);
+    });
   }
 
   function scheduleScan() {
     window.clearTimeout(scanTimer);
+    if (!active) return;
     scanTimer = window.setTimeout(() => {
+      syncUrl();
       scanPage().catch(() => {});
     }, 250);
   }
 
+  function syncUrl() {
+    if (location.href === lastUrl) return;
+    lastUrl = location.href;
+    lastResume = "";
+    lastSignature = "";
+    justSavedNormalizedUrl = "";
+    removeUi(".jobsmith-resume-offer");
+  }
+
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!message || !message.type) return undefined;
-    if (message.type === "JOBSMITH_GET_PAGE") {
-      currentJob()
-        .then(async (job) => {
+    if (message.type !== "JOBSMITH_GET_PAGE" && message.type !== "JOBSMITH_RESCAN") return undefined;
+    Jobsmith.hasConsent()
+      .then(async (granted) => {
+        if (!granted) {
+          stop();
+          sendResponse({ ok: false, consent: false });
+          return;
+        }
+        start();
+        if (message.type === "JOBSMITH_GET_PAGE") {
+          const job = await currentJob();
           const applications = await Jobsmith.getApplications();
           const bookmarks = await Jobsmith.getBookmarks();
           sendResponse({
@@ -308,29 +357,32 @@
             duplicate: Jobsmith.findDuplicate(job, applications),
             bookmarked: Boolean(Jobsmith.findBookmark(job, bookmarks)),
           });
-        })
-        .catch((error) => sendResponse({ ok: false, error: String(error) }));
-      return true;
-    }
-    if (message.type === "JOBSMITH_RESCAN") {
-      if (message.justSaved) {
-        justSavedNormalizedUrl = Jobsmith.normalizeUrl(location.href);
-      }
-      lastSignature = "";
-      scanPage()
-        .then((job) => sendResponse({ ok: true, job }))
-        .catch((error) => sendResponse({ ok: false, error: String(error) }));
-      return true;
-    }
-    return undefined;
+          return;
+        }
+        syncUrl();
+        if (message.justSaved) {
+          justSavedNormalizedUrl = Jobsmith.normalizeUrl(location.href);
+        }
+        lastSignature = "";
+        sendResponse({ ok: true, job: await scanPage() });
+      })
+      .catch((error) => sendResponse({ ok: false, error: String(error) }));
+    return true;
   });
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.bookmarks) {
+    if (area !== "local") return;
+    if (changes[Jobsmith.CONSENT_KEY]) {
+      if (Jobsmith.isConsentGranted(changes[Jobsmith.CONSENT_KEY].newValue)) start();
+      else stop();
+    }
+    if (!active) return;
+    if (changes.bookmarks) {
       lastSignature = "";
       scheduleScan();
     }
-    if (area === "local" && changes.applications) {
+    if (changes.applications) {
+      syncUrl();
       const current = Jobsmith.normalizeUrl(location.href);
       const hadCurrent = (changes.applications.oldValue || []).some(
         (item) =>
@@ -348,26 +400,44 @@
     }
   });
 
-  watchResumeInputs();
-  lastUrl = location.href;
-  scanPage().catch(() => {});
-
-  const observer = new MutationObserver((mutations) => {
+  function onMutations(mutations) {
     const fromPage = mutations.some((mutation) => {
       const node = mutation.target;
       return !(node && node.closest && node.closest(".jobsmith-banner, .jobsmith-toast, .jobsmith-card, .jobsmith-resume-offer, .jobsmith-saved"));
     });
     if (!fromPage && location.href === lastUrl) return;
-    if (location.href !== lastUrl) {
-      lastUrl = location.href;
-      lastResume = "";
-      lastSignature = "";
-      justSavedNormalizedUrl = "";
-      scheduleScan();
-      return;
-    }
     scheduleScan();
-  });
-  observer.observe(document.documentElement, { childList: true, subtree: true });
-  window.addEventListener("popstate", scheduleScan);
+  }
+
+  // Nothing on the page is read until the user has agreed to the disclosure.
+  function start() {
+    if (active) return;
+    active = true;
+    document.addEventListener("change", onFileChange, true);
+    lastUrl = location.href;
+    scanPage().catch(() => {});
+    observer = new MutationObserver(onMutations);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    window.addEventListener("popstate", scheduleScan);
+    if (window.navigation) window.navigation.addEventListener("currententrychange", scheduleScan);
+  }
+
+  function stop() {
+    if (!active) return;
+    active = false;
+    window.clearTimeout(scanTimer);
+    document.removeEventListener("change", onFileChange, true);
+    if (observer) observer.disconnect();
+    observer = null;
+    window.removeEventListener("popstate", scheduleScan);
+    if (window.navigation) window.navigation.removeEventListener("currententrychange", scheduleScan);
+    clearAllUi();
+    lastUrl = lastResume = lastSignature = justSavedNormalizedUrl = announced = "";
+  }
+
+  Jobsmith.hasConsent()
+    .then((granted) => {
+      if (granted) start();
+    })
+    .catch(() => {});
 })();

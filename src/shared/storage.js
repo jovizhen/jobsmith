@@ -1,6 +1,9 @@
 (function (root) {
   const STORAGE_KEY = "applications";
   const BOOKMARKS_KEY = "bookmarks";
+  const CONSENT_KEY = "consent";
+  // Raise this when data practices change so users are asked again.
+  const CONSENT_VERSION = 1;
 
   function makeId() {
     if (root.crypto && typeof root.crypto.randomUUID === "function") {
@@ -22,6 +25,27 @@
       return chrome.storage.local;
     }
     return null;
+  }
+
+  function isConsentGranted(value) {
+    return Boolean(value && value.granted === true && value.version === CONSENT_VERSION);
+  }
+
+  async function hasConsent() {
+    const store = getChromeStorage();
+    if (!store) return false;
+    const data = await store.get(CONSENT_KEY);
+    return isConsentGranted(data[CONSENT_KEY]);
+  }
+
+  async function setConsent(granted) {
+    const store = getChromeStorage();
+    if (!store) throw new Error("chrome.storage.local is unavailable");
+    const value = granted
+      ? { granted: true, version: CONSENT_VERSION, grantedAt: new Date().toISOString() }
+      : { granted: false, version: CONSENT_VERSION };
+    await store.set({ [CONSENT_KEY]: value });
+    return isConsentGranted(value);
   }
 
   async function getApplications() {
@@ -186,6 +210,11 @@
 
   const api = {
     STORAGE_KEY,
+    CONSENT_KEY,
+    CONSENT_VERSION,
+    isConsentGranted,
+    hasConsent,
+    setConsent,
     BOOKMARKS_KEY,
     getApplications,
     setApplications,

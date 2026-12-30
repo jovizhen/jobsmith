@@ -215,3 +215,13 @@ body.side-panel {
   color: var(--muted);
   padding: 12px 0;
 }
+
+#open-privacy {
+  float: right;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+#detail-fields dd {
+  overflow-wrap: anywhere;
+}

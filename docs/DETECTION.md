@@ -31,19 +31,32 @@ A field is highly similar when any of these is true:
 
 Medium matches show a dismissible floating toast.
 
+## Which pages get the on-page card
+
+`src/shared/detect.js` decides whether a page is likely a single job posting:
+
+1. Structured data: JSON-LD or microdata `JobPosting`.
+2. Known job sites (LinkedIn, Greenhouse, Lever, Ashby, Workday, and others): only URLs for one posting.
+3. Employer pages with an embedded job id such as `gh_jid` or `ashby_jid`, unless the path is a search or listing page.
+4. Other employer career URLs (`/careers/...`, `/jobs/...`, `careers.example.com/...`): the page also needs an embedded application form, or job description wording such as responsibilities and qualifications. At least three kinds of wording are required, or two plus an Apply button.
+
+Search, listing, sign-in, and bot-check pages are skipped. The content wording is English, so career pages in other languages usually need structured data.
+
+On other pages the popup still works. If the user recorded that exact URL, the strong-match banner still appears there, without the card or resume prompt.
+
 ## Extraction (best-effort)
 
 Order:
 
-1. JSON-LD `JobPosting` (`title`, `hiringOrganization.name`, `description`)
+1. JSON-LD or microdata `JobPosting` (`title`, `hiringOrganization.name`, `description`)
 2. LinkedIn job-view selectors
-3. Greenhouse selectors
+3. Greenhouse selectors, for both `job-boards.greenhouse.io` and legacy boards. The company comes from the embedded page data, the "Job Application for … at …" title, the logo, or the board name in the URL
 4. Lever selectors
-5. Generic fallbacks: `data-jobsmith-*`, `h1`, Open Graph, `document.title`
+5. Generic fallbacks: `data-jobsmith-*`, `h1`, Open Graph, `document.title`. On job pages, wording such as "Careers at" is removed from the company, and the domain is the last fallback
 
 The JD summary is the first ~250 characters of extracted description text (target range 200–300).
 
-Resume filename is best-effort: a selected `<input type="file">` name, then a few visible filename labels. Many sites hide the real file name.
+Resume filename is read only on job pages and is best-effort: the name of a document selected in an `<input type="file">`, then a few visible filename labels. Many sites hide the real file name.
 
 These selectors drift. LinkedIn, Greenhouse, and Lever markup changes will reduce extraction quality. Always review the popup fields before marking applied.
 
@@ -52,3 +65,9 @@ These selectors drift. LinkedIn, Greenhouse, and Lever markup changes will reduc
 A job is saved as applied only when the user clicks **Mark as applied** in the popup or page UI. Selecting a resume can offer to record; it does not record by itself.
 
 **Save for later** writes a bookmark. Duplicate applied detection reads `applications` only, never `bookmarks`.
+
+## Consent and side panel refresh
+
+The content script does not read the page until consent is stored. Withdrawing consent stops it in open tabs.
+
+The side panel reloads the current page when the active tab changes, when a tab finishes loading, and when the content script reports a new URL or new job details. Without `host_permissions`, Chrome does not expose tab URLs to the panel, so the content script message covers single-page navigation. Unsaved edits are kept in memory per page.

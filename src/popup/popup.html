@@ -5,14 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Jobsmith</title>
     <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="../consent/consent.css" />
   </head>
   <body>
     <header class="top">
       <h1>Jobsmith</h1>
       <p>Local application history. Nothing is submitted automatically.</p>
-      <button id="open-side" class="linkish" type="button">Open side panel</button>
+      <button id="open-privacy" class="linkish hidden" type="button">Privacy</button>
+      <button id="open-side" class="linkish hidden" type="button">Open side panel</button>
     </header>
 
+    <div id="consent-root" class="panel hidden"></div>
+
+    <div id="app" class="hidden">
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="current" type="button">Current</button>
       <button class="tab" data-tab="history" type="button">Applied</button>
@@ -47,11 +52,14 @@
     <section id="tab-bookmarks" class="panel hidden">
       <div id="bookmark-list"></div>
     </section>
+    </div>
 
     <script src="../shared/url.js"></script>
     <script src="../shared/text.js"></script>
     <script src="../shared/match.js"></script>
     <script src="../shared/storage.js"></script>
+    <script src="../shared/drafts.js"></script>
+    <script src="../consent/consent.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

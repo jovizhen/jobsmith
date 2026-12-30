@@ -12,8 +12,9 @@ Form autofill is out of scope for this MVP.
 2. Open `chrome://extensions`.
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and select the folder that contains `manifest.json`.
-5. Pin Jobsmith if you want the popup handy.
-6. Optional: open the side panel from the popup (**Open side panel**) or from Chrome’s side panel menu. The popup stays usable.
+5. On the page that opens, review the disclosure and click **Agree and turn on**. Jobsmith reads no page data until you agree.
+6. Pin Jobsmith if you want the popup handy.
+7. Optional: open the side panel from the popup (**Open side panel**). It follows the active tab and keeps unsaved edits for each page while it stays open.
 
 ## Demo without LinkedIn
 
@@ -38,9 +39,15 @@ Suggested walkthrough:
 6. Open **Applied**, click the saved row, edit notes, and save.
 7. On a job page, click **Save for later**. Open the **Saved** tab, confirm company and title are visible, click **Open job** to return to the original posting, then remove the bookmark if you want. Saving for later does not mark the job applied and does not trigger duplicate-applied warnings.
 
-If you open a fixture with `file://`, enable **Allow access to file URLs** on the extension details page. The local server path above is simpler.
+Fixtures must be served over http. Jobsmith does not run on `file://` pages.
+
+## Consent and privacy
+
+The disclosure opens on first install and also appears in the popup until you agree. Use the **Privacy** link at the top of the popup to review it or turn Jobsmith off. Consent is stored under the `consent` key. Raise `CONSENT_VERSION` in `src/shared/storage.js` if data practices change, so users are asked again.
 
 ## How detection works
+
+The on-page card and resume prompt appear only on likely job pages: pages with structured job posting data, posting URLs on known job sites, and employer career pages whose content reads like a job description. The popup works on any http(s) page, and an exact URL match shows the banner on any page.
 
 **Strong match:** normalized application URL equals a saved URL. Jobsmith shows a dismissible top banner.
 
