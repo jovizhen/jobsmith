@@ -133,7 +133,17 @@ body.side-panel {
   margin-top: 8px;
 }
 
-.bookmark-item a.open-job {
+#detail-actions {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+#detail-actions.hidden {
+  display: none;
+}
+
+a.open-job {
   display: inline-block;
   background: var(--accent);
   color: #fff;
@@ -194,24 +204,34 @@ body.side-panel {
   cursor: pointer;
 }
 
-#detail-fields {
+.detail-fields {
   margin: 0 0 8px;
 }
 
-#detail-fields div {
+.detail-fields div {
   margin-bottom: 6px;
 }
 
-#detail-fields dt {
+.detail-fields dt {
   color: var(--muted);
   font-size: 11px;
 }
 
-#detail-fields dd {
+.detail-fields dd {
   margin: 0;
 }
 
 .empty {
   color: var(--muted);
   padding: 12px 0;
+}
+
+#open-privacy {
+  float: right;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.detail-fields dd {
+  overflow-wrap: anywhere;
 }

@@ -1,10 +1,10 @@
 (function (root) {
   const urlApi =
     (typeof module !== "undefined" && module.exports && require("./url.js")) ||
-    root.Jobsmith;
+    root.Hirember;
   const textApi =
     (typeof module !== "undefined" && module.exports && require("./text.js")) ||
-    root.Jobsmith;
+    root.Hirember;
 
   function findDuplicate(job, applications) {
     const list = Array.isArray(applications) ? applications : [];
@@ -32,5 +32,5 @@
 
   const api = { findDuplicate };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  root.Jobsmith = Object.assign(root.Jobsmith || {}, api);
+  root.Hirember = Object.assign(root.Hirember || {}, api);
 })(typeof globalThis !== "undefined" ? globalThis : this);
